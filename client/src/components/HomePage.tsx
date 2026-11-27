@@ -59,7 +59,10 @@ const HomePage = ({artifactPaths, onShowOverlay}: Props) => (
                                 </li>
                             ))}
                             {artifacts.length > HOME_ARTIFACT_LIMIT && <li className="projectCardOverflow">
-                                +{artifacts.length - HOME_ARTIFACT_LIMIT} more…
+                                <Link onClick={() => onShowOverlay({
+                                    overlay: OverlayType.commandPalette,
+                                    overlayProps: {commandPaletteProject: project}
+                                })}>+{artifacts.length - HOME_ARTIFACT_LIMIT} more…</Link>
                             </li>}
                         </ul>
                     </article>

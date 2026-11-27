@@ -39,4 +39,13 @@ describe('FeatureRenameDialog', () => {
         wrapper.find(TextFieldDialog).simulate('submit', 'FeatureIDE');
         expect(onSetFeatureName).not.toBeCalled();
     });
+
+    it('keeps the dialog open and reports an existing feature name', () => {
+        const wrapper = shallow(featureRenameDialog),
+            dialog = wrapper.find(TextFieldDialog);
+        expect(dialog.prop<any>('textFieldProps').onGetErrorMessage('Eclipse')).toBe(
+            'Another feature already uses this name.');
+        expect(dialog.prop<any>('onSubmit')('Eclipse')).toBe(false);
+        expect(onSetFeatureName).not.toBeCalled();
+    });
 });

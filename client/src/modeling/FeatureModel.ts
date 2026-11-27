@@ -450,6 +450,11 @@ class FeatureModel {
         return results.length === 1 ? results[0].feature() : undefined;
     }
 
+    isFeatureNameAvailable(featureName: string, exceptFeatureID?: string): boolean {
+        return !this.actualNodes.some(node =>
+            node.feature().ID !== exceptFeatureID && node.feature().name === featureName);
+    }
+
     getNodes(featureIDs: string[]): FeatureNode[] {
         return featureIDs
             .map(featureID => this.getNode(featureID))

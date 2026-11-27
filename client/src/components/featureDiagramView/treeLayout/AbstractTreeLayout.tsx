@@ -6,7 +6,7 @@
 import React, {CSSProperties} from 'react';
 import {tree as d3Tree} from 'd3-hierarchy';
 import {select as d3Select} from 'd3-selection';
-import {zoom as d3Zoom} from 'd3-zoom';
+import {zoom as d3Zoom, zoomTransform, ZoomBehavior} from 'd3-zoom';
 import 'd3-transition';
 import {Settings} from '../../../store/settings';
 import {updateRect} from '../../../helpers/svg';
@@ -20,6 +20,7 @@ import logger from '../../../helpers/logger';
 import {FeatureNode, NodeCoordinateForAxisFunction} from '../../../modeling/types';
 import constants from '../../../constants';
 import {preconditions} from '../../../modeling/preconditions';
+import {REVEAL_FEATURE_EVENT} from '../navigation';
 
 const tag = 'feature diagram';
 
@@ -56,6 +57,7 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
     previousCoordinates = {};
     treeNode: AbstractTreeNode;
     treeLink: AbstractTreeLink;
+    zoom?: ZoomBehavior<SVGSVGElement, any>;
 
     constructor(props: AbstractTreeLayoutProps, TreeNode: typeof AbstractTreeNode, TreeLink: typeof AbstractTreeLink) {
         super(props);
@@ -80,6 +82,11 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
 
     componentDidMount(): void {
         this.renderD3();
+        window.addEventListener(REVEAL_FEATURE_EVENT, this.revealFeature);
+    }
+
+    componentWillUnmount(): void {
+        window.removeEventListener(REVEAL_FEATURE_EVENT, this.revealFeature);
     }
 
     componentDidUpdate(prevProps: AbstractTreeLayoutProps): void {
@@ -105,6 +112,26 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
                 ref={this.svgRef}/>
         );
     }
+
+    revealFeature = (event: Event): void => {
+        const svg = this.svgRef.current,
+            featureID = (event as CustomEvent<{featureID: string}>).detail.featureID;
+        if (!svg || !this.zoom)
+            return;
+        const node = Array.from(svg.querySelectorAll<SVGGElement>('g.node'))
+            .find(element => element.dataset.featureId === featureID);
+        if (!node)
+            return;
+
+        const svgRect = svg.getBoundingClientRect(), nodeRect = node.getBoundingClientRect(),
+            transform = zoomTransform(svg),
+            dx = svgRect.left + svgRect.width / 2 - (nodeRect.left + nodeRect.width / 2),
+            dy = svgRect.top + svgRect.height / 2 - (nodeRect.top + nodeRect.height / 2),
+            centered = transform.translate(dx / transform.k, dy / transform.k);
+        d3Select(svg).transition()
+            .duration(this.props.settings.featureDiagram.treeLayout.transitionDuration)
+            .call(this.zoom.transform as any, centered);
+    };
     
     getKeyFn(kind: string): (d: FeatureNode) => string {
         return d => `${kind}_${d.feature().ID}_${d.feature().name}`;
@@ -226,7 +253,7 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
             return g;
 
         const rect = isCreating ? g.append('rect') : g.select('rect'),
-            zoom = d3Zoom<SVGSVGElement, any>(),
+            zoom = this.zoom = d3Zoom<SVGSVGElement, any>(),
             estimatedBboxWidth = estimatedBbox[1][0] - estimatedBbox[0][0],
             estimatedBboxHeight = estimatedBbox[1][1] - estimatedBbox[0][1];
 

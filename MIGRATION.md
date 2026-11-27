@@ -204,6 +204,31 @@ the selected mode to browser clients, so both sides use the same implementation.
   the divider at y=450. Sibling reorder and a subtree move both survived reload.
   File > Home opened the card-based homepage, which showed five artifacts for each
   project and no preview elements.
+- The companion tab strip now reserves a fixed right-aligned area for its layout
+  and close actions. Outline helper copy was removed; clicking an Outline feature
+  animates the diagram pan so that feature is centered before its callout opens.
+  A packaged browser check moved `GPSAntenna` off-screen, clicked it in Outline,
+  and measured its center at the exact SVG viewport center. Feature and constraint
+  expressions use black text.
+- Main-diagram drag release now performs a final pointer hit test, fixing fast
+  drops that reached a feature after the last move event. A permanent regression
+  test covers release-only target acquisition. SVG nodes also capture the pointer
+  and finalize independently when D3 misses `mouseup`, with guaranteed removal of
+  the temporary transform. Insertion hit zones extend 72 screen pixels so users
+  can drop naturally in wide sibling gaps. Packaged browser QA dropped
+  `GearboxTest` into the empty gap between `Radio` and `Gearbox`, observed the tree
+  transition, and confirmed the new order after reload. The split handle is 4 px
+  on desktop and remains 12 px for coarse/mobile pointers.
+- Active feature names are unique across both kernels. Rename dialogs retain focus
+  and explain duplicates; sequential duplicate operations are rejected by the
+  kernel; simultaneous collaborative renames to the same name create a normal
+  vote-resolvable conflict. New features use readable locally unique placeholders
+  (`New Feature`, `New Feature 2`, …); simultaneous collaborators choosing the same
+  placeholder produce the same vote-resolvable name conflict. FeatJAR conversion
+  also rejects legacy duplicate-name models with a clear error before analysis.
+- Homepage overflow counts are now links. Selecting `+142 more…` in packaged QA
+  opened the command palette directly at that project's artifacts instead of the
+  root command list.
 - `./gradlew documentation` builds a static documentation site containing Codox
   kernel and Javadoc server references. `.github/workflows/documentation.yml`
   publishes that artifact with GitHub Pages Actions on relevant `main` changes or
@@ -235,7 +260,7 @@ this order to keep interaction and data-model changes reviewable:
 
 1. [x] Browser-test the new constraint context menu and add packaged static-resource
    smoke coverage so a stale client bundle or missing hashed font cannot recur.
-2. [ ] Feature drag-and-drop invokes move-subtree for a different parent and ordered
+2. [x] Feature drag-and-drop invokes move-subtree for a different parent and ordered
    reorder operations for siblings, rejects cycles/current-parent no-ops, uses a
    normal pointer at rest, and shows animated parent/insertion previews. Permanent
    mouse gesture tests cover sibling reordering and near-miss target snapping; finish

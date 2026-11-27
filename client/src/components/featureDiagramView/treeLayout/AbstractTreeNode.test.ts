@@ -94,7 +94,7 @@ describe('AbstractTreeNode', () => {
         expect(isValidFeatureDropTarget(child, other)).toBe(true);
     });
 
-    it('snaps a drop to a nearby valid feature when SVG hit testing misses it', () => {
+    it('snaps a drop in the gap between features to a nearby valid feature', () => {
         const makeNode = (ID: string): FeatureNode => {
                 const node = {} as FeatureNode,
                     feature: any = {ID, node, getFeatureIDsBelow: () => [ID]};
@@ -118,7 +118,9 @@ describe('AbstractTreeNode', () => {
         expect(treeNode.findDropTarget(groups[0], source,
             new MouseEvent('mousemove', {clientX: 46, clientY: 65}))).toBe(groups[1]);
         expect(treeNode.findDropTarget(groups[0], source,
-            new MouseEvent('mousemove', {clientX: 5, clientY: 5}))).toBeUndefined();
+            new MouseEvent('mousemove', {clientX: 5, clientY: 65}))).toBe(groups[1]);
+        expect(treeNode.findDropTarget(groups[0], source,
+            new MouseEvent('mousemove', {clientX: -30, clientY: 65}))).toBeUndefined();
     });
 
     it('moves a dragged feature below its drop target', () => {
@@ -228,5 +230,59 @@ describe('AbstractTreeNode', () => {
 
         expect(reorderFeature).toHaveBeenCalledWith('source', undefined);
         expect(svg.selectAll('path.dropPreview').size()).toBe(0);
+    });
+
+    it('finishes and cleans up through pointer capture when D3 misses mouseup', () => {
+        Object.defineProperty(SVGElement.prototype, 'getBBox', {
+            configurable: true,
+            value: () => ({x: 0, y: 0, width: 40, height: 16})
+        });
+        const makeNode = (ID: string): FeatureNode => {
+                const node = {} as FeatureNode,
+                    feature: any = {
+                        ID, name: ID, isAbstract: false, isHidden: false, isCollapsed: false,
+                        node, getNumberOfFeaturesBelow: () => 0,
+                        getFeatureIDsBelow: () => [ID], getPropertyString: () => 'no'
+                    };
+                node.feature = () => feature;
+                return node;
+            },
+            source = makeNode('source'),
+            target = makeNode('target'),
+            moveFeatureSubtree = jest.fn(),
+            treeNode = new TestTreeNode(
+                defaultSettings, false, false, jest.fn(), jest.fn(), jest.fn(), jest.fn(),
+                moveFeatureSubtree, jest.fn());
+        source.parent = makeNode('source-parent');
+        target.parent = makeNode('target-parent');
+        treeNode.treeLink = {collapseAnchor: () => ({x: 0, y: 0}), drawGroup: jest.fn()};
+
+        const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+        svg.append('g').attr('class', 'linksInFront');
+        treeNode.enter(svg.selectAll('.node').data([source, target]).enter());
+        const handles = svg.selectAll<SVGGElement, FeatureNode>('g.rectAndText').nodes();
+        Object.defineProperty(document, 'elementsFromPoint', {
+            configurable: true,
+            value: (x: number) => x >= 100 ? [handles[1]] : []
+        });
+        Object.defineProperty(handles[1].parentElement, 'getBoundingClientRect', {
+            configurable: true,
+            value: () => ({left: 200, right: 240, top: 0, bottom: 16, width: 40, height: 16})
+        });
+
+        handles[0].dispatchEvent(new MouseEvent('mousedown', {
+            bubbles: true, button: 0, clientX: 0, clientY: 0, view: window
+        }));
+        window.dispatchEvent(new MouseEvent('mousemove', {
+            bubbles: true, buttons: 1, clientX: 20, clientY: 0, view: window
+        }));
+        expect(svg.selectAll('g.node.dropTarget').size()).toBe(0);
+        handles[0].dispatchEvent(new MouseEvent('pointerup', {
+            bubbles: true, button: 0, clientX: 100, clientY: 0, view: window
+        }));
+
+        expect(moveFeatureSubtree).toHaveBeenCalledWith('source', 'target');
+        expect(handles[0].getAttribute('transform')).toBeNull();
+        expect(svg.selectAll('g.node.dragging').size()).toBe(0);
     });
 });

@@ -279,7 +279,9 @@ const translationMap = {
         },
         featureRenameDialog: {
             title: 'Rename feature',
-            rename: 'Rename'
+            rename: 'Rename',
+            empty: 'Enter a feature name.',
+            duplicate: 'Another feature already uses this name.'
         },
         featureSetDescriptionDialog: {
             title: 'Set feature description',

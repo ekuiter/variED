@@ -18,7 +18,8 @@ describe('HomePage', () => {
     });
 
     it('shows every project, five artifacts, and an overflow count', () => {
-        const wrapper = shallow(<HomePage artifactPaths={artifactPaths} onShowOverlay={jest.fn()}/>);
+        const onShowOverlay = jest.fn(),
+            wrapper = shallow(<HomePage artifactPaths={artifactPaths} onShowOverlay={onShowOverlay}/>);
         expect(wrapper.find('.projectCard')).toHaveLength(2);
         expect(wrapper.text()).toContain('One');
         expect(wrapper.text()).toContain('Two');
@@ -26,5 +27,9 @@ describe('HomePage', () => {
         expect(wrapper.text()).not.toContain('Six');
         expect(wrapper.text()).toContain('+1 more…');
         expect(HOME_ARTIFACT_LIMIT).toBe(5);
+        wrapper.find('.projectCardOverflow').childAt(0).simulate('click');
+        expect(onShowOverlay).toHaveBeenCalledWith({
+            overlay: 'commandPalette', overlayProps: {commandPaletteProject: 'First'}
+        });
     });
 });

@@ -13,17 +13,17 @@ interface Props {
     enableSecondaryView: () => boolean
 };
 
-const SEPARATOR_SIZE = 12;
+const DESKTOP_SEPARATOR_SIZE = 4;
 
 export function splitAtPointer(direction: 'horizontal' | 'vertical', clientX: number, clientY: number,
-    rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>): number {
+    rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>, separatorSize = DESKTOP_SEPARATOR_SIZE): number {
     return direction === 'horizontal'
-        ? (clientX - rect.left) / (rect.width - SEPARATOR_SIZE)
-        : (clientY - rect.top) / (rect.height - SEPARATOR_SIZE);
+        ? (clientX - rect.left) / (rect.width - separatorSize)
+        : (clientY - rect.top) / (rect.height - separatorSize);
 }
 
 export function primaryViewSize(direction: 'horizontal' | 'vertical', splitAt: number): CSSProperties {
-    const size = `calc(${splitAt * 100}% - ${splitAt * SEPARATOR_SIZE}px)`;
+    const size = `calc(${splitAt * 100}% - ${splitAt * DESKTOP_SEPARATOR_SIZE}px)`;
     return direction === 'horizontal' ? {width: size} : {height: size};
 }
 
@@ -50,8 +50,11 @@ export class SplitView extends React.Component<Props> {
                     e = e.touches[0];
 
                 const content = this.contentRef.current!,
+                    handler = this.handlerRef.current!,
+                    separatorSize = this.props.settings.views.splitDirection === 'horizontal'
+                        ? handler.getBoundingClientRect().width : handler.getBoundingClientRect().height,
                     value = splitAtPointer(this.props.settings.views.splitDirection,
-                        e.clientX, e.clientY, content.getBoundingClientRect());
+                        e.clientX, e.clientY, content.getBoundingClientRect(), separatorSize);
                 this.props.onSetSetting!({
                     path: 'views.splitAt',
                     value: Math.min(1, Math.max(0, value))

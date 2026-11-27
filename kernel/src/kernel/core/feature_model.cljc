@@ -139,6 +139,16 @@
   [FM ID property]
   (get-in FM [:features ID property]))
 
+(defn feature-name-taken?
+  "Returns whether an active feature other than ID already has name."
+  [FM ID name]
+  (boolean
+    (some (fn [[other-ID feature]]
+            (and (not= ID other-ID)
+                 (not= :graveyard (:parent-ID feature))
+                 (= name (:name feature))))
+          (:features FM))))
+
 (defn get-constraint-formula
   "Returns the formula of a constraint."
   [FM ID]

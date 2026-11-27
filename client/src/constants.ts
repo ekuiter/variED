@@ -18,7 +18,7 @@ const constants = {
     },
     constraint: {
         featureStyle: {
-            color: '#050'
+            color: 'black'
         }
     },
     overlays: {

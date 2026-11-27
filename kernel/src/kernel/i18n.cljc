@@ -17,6 +17,7 @@
    [:compound-operation :remove-constraint]               #(PO/metadata :description "removed the constraint <i>" % "</i>")
 
    [:conflict-relation :no-overwrite-features]            #(CC/make-conflict "Both operations change the attribute <i>" %1 "</i> of the feature <i>" %2 ".")
+   [:conflict-relation :unique-feature-names]              #(CC/make-conflict "Both operations assign the feature name <i>" % "</i>.")
    [:conflict-relation :no-overwrite-constraints]         #(CC/make-conflict "Both operations change the attribute <i>" %1 "</i> of the constraint <i>" %2 ".")
    [:conflict-relation :no-cycles]                        (CC/make-conflict "Together, both operations may introduce a cycle to the feature model.")
    [:conflict-relation :no-graveyarded-targeted-features] #(CC/make-conflict "The feature <i>" % "</i> targeted by one operation is removed by the other.")

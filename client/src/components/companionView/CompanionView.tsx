@@ -7,6 +7,7 @@ import {FeatureModelAnalysis, OnCollapseFeaturesFunction, OnExpandFeaturesFuncti
 import ConstraintsView from '../constraintsView/ConstraintsView';
 import {OverlayType} from '../../types';
 import {isValidFeatureDropTarget} from '../featureDiagramView/treeLayout/AbstractTreeNode';
+import {revealFeatureInDiagram} from '../featureDiagramView/navigation';
 
 export type CompanionViewKey = 'constraints' | 'outline' | 'analysis' | 'quality';
 
@@ -99,7 +100,10 @@ export const OutlineView = (props: OutlineProps) => {
                 onDragOver={event => updateDrop(event, node)}
                 onDragLeave={event => !event.currentTarget.contains(event.relatedTarget as Node) && setDrop(undefined)}
                 onDrop={event => performDrop(event, node)}
-                onClick={() => showFeatureOverlay(OverlayType.featureCallout, feature.ID)}
+                onClick={() => {
+                    revealFeatureInDiagram(feature.ID);
+                    showFeatureOverlay(OverlayType.featureCallout, feature.ID);
+                }}
                 onDoubleClick={() => showFeatureOverlay(OverlayType.featurePanel, feature.ID)}
                 onContextMenu={event => {
                     event.preventDefault();
@@ -124,7 +128,6 @@ export const OutlineView = (props: OutlineProps) => {
     };
 
     return <div className="companion-view-content outline-view">
-        <p className="secondary-copy outline-help">Click for details, right-click for actions, or drag to move.</p>
         <ul role="tree" aria-label="Feature model outline">
             {renderNode(props.featureModel.hierarchy)}
         </ul>
@@ -249,7 +252,7 @@ const CompanionView = (props: Props) => {
                     : <QualityView featureModel={props.featureModel} analysis={props.analysis}/>;
     return <aside className="companion-view" aria-label="Feature model companion views">
         <div className="companion-view-header">
-            <Pivot headersOnly
+            <Pivot headersOnly className="companion-view-tabs"
                 selectedKey={activeView}
                 onLinkClick={item => item?.props.itemKey && props.onSetSetting({
                     path: 'views.activeCompanionView', value: item.props.itemKey

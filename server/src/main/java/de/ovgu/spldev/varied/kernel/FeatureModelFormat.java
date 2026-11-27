@@ -159,10 +159,11 @@ public final class FeatureModelFormat {
 
         FeatureModel featureModel = new FeatureModel(Identifiers.newUUIDIdentifier());
         Map<String, IFeature> featuresByKernelID = new LinkedHashMap<>();
+        Map<String, String> featureIDsByName = new HashMap<>();
         APersistentSet roots = (APersistentSet) childrenCache.get(null);
         if (roots == null || roots.count() != 1)
             throw new IllegalStateException("variED feature models must have exactly one root");
-        parseFeatures(featureModel, features, childrenCache, roots, null, featuresByKernelID);
+        parseFeatures(featureModel, features, childrenCache, roots, null, featuresByKernelID, featureIDsByName);
 
         List<IMapEntry> orderedConstraints = new ArrayList<>();
         for (Object item : constraints)
@@ -190,7 +191,8 @@ public final class FeatureModelFormat {
             APersistentMap childrenCache,
             APersistentSet children,
             IFeatureTree parent,
-            Map<String, IFeature> featuresByKernelID) {
+            Map<String, IFeature> featuresByKernelID,
+            Map<String, String> featureIDsByName) {
         List<Object> orderedChildren = new ArrayList<>();
         for (Object child : children)
             orderedChildren.add(child);
@@ -200,7 +202,12 @@ public final class FeatureModelFormat {
         for (Object child : orderedChildren) {
             String featureID = (String) child;
             APersistentMap values = (APersistentMap) featureMaps.get(featureID);
-            IFeature feature = featureModel.addFeature((String) values.get(Kernel.keyword("name")));
+            String featureName = (String) values.get(Kernel.keyword("name"));
+            String duplicateID = featureIDsByName.putIfAbsent(featureName, featureID);
+            if (duplicateID != null)
+                throw new IllegalArgumentException("Feature names must be unique; '" + featureName
+                        + "' is used by " + duplicateID + " and " + featureID);
+            IFeature feature = featureModel.addFeature(featureName);
             featuresByKernelID.put(featureID, feature);
             feature.mutate().setAbstract(Boolean.TRUE.equals(values.get(Kernel.keyword("abstract?"))));
             feature.mutate().setHidden(Boolean.TRUE.equals(values.get(Kernel.keyword("hidden?"))));
@@ -218,7 +225,8 @@ public final class FeatureModelFormat {
 
             APersistentSet grandchildren = (APersistentSet) childrenCache.get(featureID);
             if (grandchildren != null)
-                parseFeatures(featureModel, featureMaps, childrenCache, grandchildren, tree, featuresByKernelID);
+                parseFeatures(featureModel, featureMaps, childrenCache, grandchildren, tree,
+                        featuresByKernelID, featureIDsByName);
 
             String groupType = keywordName(values.get(Kernel.keyword("group-type")));
             if ("and".equals(groupType))

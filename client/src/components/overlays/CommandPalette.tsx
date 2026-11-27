@@ -20,6 +20,7 @@ interface Props {
     artifactPaths: ArtifactPath[],
     collaborativeSessions: CollaborativeSession[],
     isOpen: boolean,
+    initialProject?: string,
     featureDiagramLayout?: FeatureDiagramLayoutType,
     featureModel?: FeatureModel,
     transitionConflictDescriptor?: KernelConflictDescriptor,
@@ -96,9 +97,13 @@ export default class extends React.Component<Props, State> {
     } = {};
 
     componentDidUpdate(prevProps: Props, prevState: State) {
-        if (!prevProps.isOpen && this.props.isOpen)
-            this.setState({getArgumentItems: undefined, argumentItems: undefined,
-                allowFreeform: undefined, transformFreeform: undefined, title: undefined});
+        if (!prevProps.isOpen && this.props.isOpen) {
+            if (this.props.initialProject)
+                this.showArtifacts(this.props.initialProject);
+            else
+                this.setState({getArgumentItems: undefined, argumentItems: undefined,
+                    allowFreeform: undefined, transformFreeform: undefined, title: undefined});
+        }
 
         if (this.props.isOpen &&
             this.state.getArgumentItems &&
@@ -178,6 +183,24 @@ export default class extends React.Component<Props, State> {
     isEditing = (artifactPath: ArtifactPath) =>
         this.props.collaborativeSessions.find(collaborativeSession =>
             isArtifactPathEqual(collaborativeSession.artifactPath, artifactPath));
+
+    showArtifacts = (project: string) => {
+        const getArgumentItems = () => Promise.resolve(this.props.artifactPaths
+            .filter(artifactPath => artifactPath.project === project)
+            .map(artifactPath => ({
+                text: artifactPath.artifact,
+                icon: this.isEditing(artifactPath) ? 'FolderOpen' : 'Folder',
+                action: this.action(() => redirectToArtifactPath(artifactPath))
+            })));
+        this.setState({
+            rerenderPalette: +new Date(),
+            getArgumentItems,
+            argumentItems: undefined,
+            allowFreeform: undefined,
+            transformFreeform: undefined,
+            title: i18n.t('commandPalette.artifact')
+        });
+    };
 
     commands: PaletteItem[] = [
         {

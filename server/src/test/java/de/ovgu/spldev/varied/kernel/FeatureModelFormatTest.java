@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FeatureModelFormatTest {
@@ -66,5 +67,33 @@ class FeatureModelFormatTest {
         IFeatureModel reparsed = FeatureModelUtils.loadFeatureModel(xml, "Car.xml");
         assertEquals(roundTripped.getNumberOfFeatures(), reparsed.getNumberOfFeatures());
         assertEquals(roundTripped.getNumberOfConstraints(), reparsed.getNumberOfConstraints());
+    }
+
+    @Test
+    void rejectsDuplicateFeatureNamesBeforeCallingFeatJAR() {
+        HashMap<Object, Object> root = new HashMap<>();
+        root.put(Kernel.keyword("parent-ID"), null);
+        root.put(Kernel.keyword("optional?"), false);
+        root.put(Kernel.keyword("group-type"), Kernel.keyword("and"));
+        root.put(Kernel.keyword("name"), "Duplicate");
+        HashMap<Object, Object> child = new HashMap<>();
+        child.put(Kernel.keyword("parent-ID"), "root");
+        child.put(Kernel.keyword("optional?"), true);
+        child.put(Kernel.keyword("group-type"), Kernel.keyword("and"));
+        child.put(Kernel.keyword("name"), "Duplicate");
+        HashMap<Object, Object> features = new HashMap<>();
+        features.put("root", Kernel.toPersistentMap(root));
+        features.put("child", Kernel.toPersistentMap(child));
+        HashMap<Object, Object> model = new HashMap<>();
+        model.put(Kernel.keyword("features"), Kernel.toPersistentMap(features));
+        model.put(Kernel.keyword("constraints"), Kernel.toPersistentMap(new HashMap<>()));
+        Object initialized = Clojure.var("kernel.core.feature-model", "initialize")
+                .invoke(Kernel.toPersistentMap(model));
+        HashMap<Object, Object> context = new HashMap<>();
+        context.put(Kernel.keyword("combined-effect"), new Atom(initialized));
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> FeatureModelFormat.toFeatureModel(Kernel.toPersistentMap(context)));
+        assertTrue(exception.getMessage().contains("Feature names must be unique"));
     }
 }

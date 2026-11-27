@@ -34,6 +34,7 @@ const OverlayContainer = (props: StateDerivedProps & RouteProps) => (
             artifactPaths={props.artifactPaths!}
             collaborativeSessions={props.collaborativeSessions!}
             isOpen={props.overlay === OverlayType.commandPalette}
+            initialProject={props.overlayProps?.commandPaletteProject}
             featureDiagramLayout={props.featureDiagramLayout}
             featureModel={props.featureModel}
             transitionConflictDescriptor={props.transitionConflictDescriptor}

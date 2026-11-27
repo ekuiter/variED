@@ -47,7 +47,8 @@ export enum OverlayType {
 
 export interface OverlayProps {
     featureID?: string,
-    format?: FormatType
+    format?: FormatType,
+    commandPaletteProject?: string
 };
 
 export function isFloatingFeatureOverlay(type: OverlayType): boolean {

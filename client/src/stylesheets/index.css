@@ -40,12 +40,12 @@
 }
 
 .ms-Fabric.fabricRoot .content.horizontal > .handler {
-    width: 12px;
+    width: 4px;
     cursor: col-resize;
 }
 
 .ms-Fabric.fabricRoot .content.vertical > .handler {
-    height: 12px;
+    height: 4px;
     cursor: row-resize;
 }
 
@@ -93,15 +93,23 @@
     min-width: 0;
 }
 
-.companion-view-header > .ms-Pivot {
-    flex: 1 1 auto;
+.companion-view-header > .companion-view-tabs {
+    flex: 1 1 0;
     min-width: 0;
     overflow-x: auto;
+    width: 0;
 }
 
 .companion-view-actions {
     display: flex;
     flex: 0 0 auto;
+    margin-left: auto;
+    padding-right: 14px;
+}
+
+@media (pointer: coarse) {
+    .ms-Fabric.fabricRoot .content.horizontal > .handler { width: 12px; }
+    .ms-Fabric.fabricRoot .content.vertical > .handler { height: 12px; }
 }
 
 .companion-view-body {
@@ -129,8 +137,6 @@
 
 .outline-view > ul { padding-left: 0; }
 .outline-view li { line-height: 1.8; }
-
-.outline-help { margin-top: 0; }
 
 .outline-row {
     align-items: center;
@@ -409,5 +415,6 @@ textarea {
 }
 
 .constraint {
+    color: black;
     line-height: 21px;
 }

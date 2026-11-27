@@ -25,12 +25,20 @@ export default class extends FeatureComponent()<Props> {
                 title={i18n.t('overlays.featureRenameDialog.title')}
                 submitText={i18n.t('overlays.featureRenameDialog.rename')}
                 defaultValue={feature.name}
+                textFieldProps={{
+                    onGetErrorMessage: value => !value.trim()
+                        ? i18n.t('overlays.featureRenameDialog.empty')
+                        : !this.props.featureModel.isFeatureNameAvailable(value.trim(), feature.ID)
+                            ? i18n.t('overlays.featureRenameDialog.duplicate') : ''
+                }}
                 onSubmit={newFeatureName => {
-                    if (newFeatureName && feature.name !== newFeatureName &&
-                        preconditions.featureDiagram.feature.setName(feature.ID, this.props.featureModel))
+                    newFeatureName = newFeatureName.trim();
+                    if (!preconditions.featureDiagram.feature.setName(
+                        feature.ID, this.props.featureModel, newFeatureName))
+                        return false;
+                    if (feature.name !== newFeatureName)
                         this.props.onSetFeatureName({featureID: feature.ID, name: newFeatureName});
-                    else
-                        ;//TODO: show error
+                    return undefined;
                 }}/>
         );
     }

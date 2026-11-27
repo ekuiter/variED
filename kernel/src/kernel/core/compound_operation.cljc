@@ -176,19 +176,33 @@
 
 ; operation definitions
 
+(defn- next-feature-name [FM]
+  (let [base (FM/default-feature-name)]
+    (loop [index 1]
+      (let [candidate (if (= index 1) base (str base " " index))]
+        (if (FM/feature-name-taken? FM nil candidate)
+          (recur (inc index))
+          candidate)))))
+
 (defn create-feature-below
   "Creates a feature below another feature.
   The parent feature must be valid."
-  [FM parent-ID]
-  (log "CO create-feature-below" parent-ID)
-  (p ::create-feature-below
-     (let [PO-create-feature (PO/create-feature)
-           ID (PO/get-ID PO-create-feature)]
-       (make-PO-sequence
-         (PO/icon "Add")
-         (i18n/t [:compound-operation :create-feature-below] (FM/get-feature-property FM parent-ID :name))
-         PO-create-feature
-         (PO/update-feature ID :parent-ID (FM/default-feature-parent) parent-ID)))))
+  ([FM parent-ID]
+   (create-feature-below FM parent-ID (next-feature-name FM)))
+  ([FM parent-ID feature-name]
+   (log "CO create-feature-below" parent-ID)
+   (when (FM/feature-name-taken? FM nil feature-name)
+     (throw (ex-info (str "Feature name already exists: " feature-name)
+                     {:type :duplicate-feature-name :name feature-name})))
+   (p ::create-feature-below
+      (let [PO-create-feature (PO/create-feature)
+            ID (PO/get-ID PO-create-feature)]
+        (make-PO-sequence
+          (PO/icon "Add")
+          (i18n/t [:compound-operation :create-feature-below] (FM/get-feature-property FM parent-ID :name))
+          PO-create-feature
+          (PO/update-feature ID :parent-ID (FM/default-feature-parent) parent-ID)
+          (PO/update-feature ID :name (FM/default-feature-name) feature-name))))))
 
 (defn create-feature-above
   "Creates a feature above a set of sibling features.
@@ -201,7 +215,8 @@
   (p ::create-feature-above
      (let [parent-ID (FM/get-feature-parent-ID FM (first IDs))
            PO-create-feature (PO/create-feature)
-           ID (PO/get-ID PO-create-feature)]
+           ID (PO/get-ID PO-create-feature)
+           feature-name (next-feature-name FM)]
        (apply make-PO-sequence
               (PO/icon "Add")
               (i18n/t [:compound-operation :create-feature-above] (string/join ", " (map #(FM/get-feature-property FM % :name) IDs)))
@@ -212,7 +227,8 @@
                                 (FM/default-feature-group-type)
                                 (FM/get-feature-group-type FM parent-ID))))
                       (list (PO/update-feature ID :parent-ID (FM/default-feature-parent) parent-ID))
-                      (map #(PO/update-feature % :parent-ID parent-ID ID) IDs))))))
+                      (map #(PO/update-feature % :parent-ID parent-ID ID) IDs)
+                      (list (PO/update-feature ID :name (FM/default-feature-name) feature-name)))))))
 
 (defn remove-feature-subtree
   "Removes an entire feature subtree rooted at a feature.
@@ -314,6 +330,9 @@
   The feature must be valid."
   [FM ID property value]
   (log "CO set-feature-property" ID property value)
+  (when (and (= property :name) (FM/feature-name-taken? FM ID value))
+    (throw (ex-info (str "Feature name already exists: " value)
+                    {:type :duplicate-feature-name :feature-ID ID :name value})))
   (p ::set-feature-property
      (make-PO-sequence
        (PO/icon "Edit")

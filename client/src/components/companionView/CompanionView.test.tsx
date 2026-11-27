@@ -32,8 +32,10 @@ describe('CompanionView', () => {
 
     it('keeps outline collapse and context-menu interactions in sync with the editor', () => {
         const onCollapseFeatures = jest.fn(), onShowOverlay = jest.fn(),
+            revealFeature = jest.fn(),
             wrapper = mount(<OutlineView featureModel={featureModel}
                 onCollapseFeatures={onCollapseFeatures} onShowOverlay={onShowOverlay}/>);
+        window.addEventListener('varied:reveal-feature', revealFeature);
         wrapper.find(IconButton).filterWhere(button => button.prop('ariaLabel') === 'Collapse FeatureIDE')
             .first().simulate('click', {stopPropagation: jest.fn()});
         expect(onCollapseFeatures).toHaveBeenCalledWith({featureIDs: ['FeatureIDE']});
@@ -44,6 +46,15 @@ describe('CompanionView', () => {
             overlay: OverlayType.featureContextualMenu,
             overlayProps: {featureID: expect.any(String)}
         }));
+        onShowOverlay.mockClear();
+        wrapper.find('.outline-row').first().simulate('click');
+        expect(revealFeature).toHaveBeenCalledWith(expect.objectContaining({
+            detail: {featureID: expect.any(String)}
+        }));
+        expect(onShowOverlay).toHaveBeenCalledWith(expect.objectContaining({
+            overlay: OverlayType.featureCallout
+        }));
+        window.removeEventListener('varied:reveal-feature', revealFeature);
     });
 
     it('switches, moves, and closes the companion surface through settings', () => {
@@ -76,5 +87,6 @@ describe('CompanionView', () => {
 
         wrapper.find(Pivot).prop<any>('onLinkClick')({props: {itemKey: 'outline'}});
         expect(onSetSetting).toHaveBeenCalledWith({path: 'views.activeCompanionView', value: 'outline'});
+        expect(wrapper.find(Pivot).prop('className')).toBe('companion-view-tabs');
     });
 });

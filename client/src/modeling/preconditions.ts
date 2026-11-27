@@ -30,7 +30,9 @@ export const preconditions = {
             moveSubtree: (featureID: string, featureParentID: string, featureModel: FeatureModel): boolean =>
                 !featureModel.getFeature(featureID)!.getFeatureIDsBelow().includes(featureParentID),
 
-            setName: featureExists,
+            setName: (featureID: string, featureModel: FeatureModel, name?: string): boolean =>
+                featureExists(featureID, featureModel) &&
+                (typeof name === 'undefined' || (!!name.trim() && featureModel.isFeatureNameAvailable(name.trim(), featureID))),
             setDescription: featureExists,
 
             properties: {

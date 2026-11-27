@@ -6,10 +6,10 @@ import {cloneSettings, defaultSettings, Settings} from '../store/settings';
 describe('SplitView', () => {
     it('calculates dragging relative to the content viewport rectangle', () => {
         const rect = {left: 100, top: 80, width: 800, height: 500};
-        expect(splitAtPointer('horizontal', 297, 324, rect)).toBe(0.25);
-        expect(splitAtPointer('vertical', 297, 324, rect)).toBe(0.5);
-        expect(primaryViewSize('horizontal', 0.25)).toEqual({width: 'calc(25% - 3px)'});
-        expect(primaryViewSize('vertical', 0.5)).toEqual({height: 'calc(50% - 6px)'});
+        expect(splitAtPointer('horizontal', 299, 324, rect)).toBe(0.25);
+        expect(splitAtPointer('vertical', 297, 328, rect)).toBe(0.5);
+        expect(primaryViewSize('horizontal', 0.25)).toEqual({width: 'calc(25% - 1px)'});
+        expect(primaryViewSize('vertical', 0.5)).toEqual({height: 'calc(50% - 2px)'});
     });
 
     it('exposes a keyboard-operable separator', () => {

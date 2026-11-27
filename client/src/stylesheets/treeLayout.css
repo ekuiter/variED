@@ -4,6 +4,7 @@
 
 .treeLayout .node .rectAndText {
     cursor: default;
+    touch-action: none;
 }
 
 .treeLayout .node.dragging .rectAndText {

@@ -43,6 +43,7 @@
   syntactic consistency):
 
   - The *no-overwrites rule* flags two updates that target the same feature/constraint attribute as conflict.
+  - The *unique-feature-names rule* flags concurrent renames of different features to the same name.
   - The *no-cycles rule* flags any two updates as conflict that introduce a cycle to the feature tree.
   - The *no-graveyarded rule* flags an update and a remove (which is in turn a special update)
     as conflict when the update targets the removed feature/constraint or an implicit child of the removed feature.
@@ -73,6 +74,10 @@
                                          old-value
                                          (PO/get-feature-attribute FM-up-to-PO-x ID attribute))))
                          (i18n/t [:conflict-relation :no-overwrite-features] (name attribute) (FM/get-feature-property base-FM+preceding-CO-y ID :name)))
+                       (when (and (= type :update-feature)
+                                  (= attribute :name)
+                                  (FM/feature-name-taken? FM-up-to-PO-x ID new-value))
+                         (i18n/t [:conflict-relation :unique-feature-names] new-value))
                        (when (and (= type :update-constraint)
                                   (not (FM/attribute=
                                          old-value
