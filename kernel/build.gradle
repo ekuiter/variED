@@ -6,6 +6,17 @@ tasks.register('buildClient', Exec) {
     }
 }
 
+tasks.register('buildServer', Exec) {
+    if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
+        commandLine 'cmd', '/c', 'lein.bat', 'compile'
+    } else {
+        commandLine 'bash', 'lein', 'compile'
+    }
+    inputs.files fileTree('src')
+    inputs.file 'project.clj'
+    outputs.dir 'target/classes'
+}
+
 tasks.register('check', Exec) {
     if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
         commandLine 'cmd', '/c', 'lein.bat', 'test'

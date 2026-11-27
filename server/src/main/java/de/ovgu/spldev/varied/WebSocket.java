@@ -53,7 +53,7 @@ public class WebSocket {
             // editing period, and while they are offline, shown as "inactive" in the UI.
             // UPDATE: changed this for the meantime, does not allow offline editing at all
             if (siteID != null)
-                CollaboratorManager.getInstance().unregister(siteID);
+                CollaboratorManager.getInstance().unregister(siteID, this);
         }
     }
 

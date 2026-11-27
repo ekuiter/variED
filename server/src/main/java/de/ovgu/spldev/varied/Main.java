@@ -7,6 +7,7 @@ import org.eclipse.jetty.ee11.servlet.ServletHolder;
 import org.eclipse.jetty.ee11.websocket.jakarta.server.config.JakartaWebSocketServletContainerInitializer;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.util.resource.ResourceFactory;
+import de.ovgu.spldev.varied.kernel.Kernel;
 
 import java.awt.Desktop;
 import java.net.URI;
@@ -24,6 +25,7 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         Arguments arguments = Arguments.parse(args);
+        Kernel.warmUp();
         Server server = new Server(arguments.port);
         ServletContextHandler context = new ServletContextHandler("/");
 

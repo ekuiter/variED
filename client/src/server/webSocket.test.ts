@@ -1,4 +1,4 @@
-import {openWebSocket, sendMessage} from './webSocket';
+import {currentWebSocketUrl, openWebSocket, sendMessage} from './webSocket';
 import {Server} from 'mock-socket';
 import constants from '../constants';
 import {MessageType} from '../types';
@@ -14,6 +14,13 @@ const close = (mockServer: any) => {
     };
 
 describe('webSocket', () => {
+    it('reconnects with the currently assigned site ID', () => {
+        const previousApp = (window as any).app;
+        (window as any).app = {store: {getState: () => ({myself: {siteID: 'assigned-site-ID'}})}};
+        expect(currentWebSocketUrl()).toBe(constants.server.webSocket('assigned-site-ID'));
+        (window as any).app = previousApp;
+    });
+
     it('opens a web socket', async () => {
         const mockServer = new Server(constants.server.webSocket()),
             connectionMock = jest.fn();

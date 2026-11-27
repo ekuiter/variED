@@ -3,10 +3,11 @@ services:
     name: varied-demo
     runtime: docker
     plan: free
+    autoDeployTrigger: commit
     dockerfilePath: ./Dockerfile
     healthCheckPath: /
     envVars:
       - key: VARIED_KERNEL
-        value: collaborative
+        value: locking
       - key: JAVA_OPTS
         value: -Xms32m -Xmx320m -XX:+UseSerialGC

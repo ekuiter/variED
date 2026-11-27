@@ -41,12 +41,22 @@ public class CollaboratorManager {
         return collaborator.getSiteID();
     }
 
-    public void unregister(UUID siteID) {
+    public void unregister(UUID siteID, WebSocket webSocket) {
         Objects.requireNonNull(siteID, "site ID not provided");
         if (collaborators.containsKey(siteID)) {
-            collaborators.get(siteID).leaveAllCollaborativeSessions();
+            Collaborator collaborator = collaborators.get(siteID);
+            if (!collaborator.isConnectedWith(webSocket)) {
+                Logger.debug("ignoring close of superseded WebSocket for site {}", siteID);
+                return;
+            }
+            collaborator.leaveAllCollaborativeSessions();
             Logger.info("unregistered site {}", siteID);
         }
+    }
+
+    boolean isConnectedWith(UUID siteID, WebSocket webSocket) {
+        Collaborator collaborator = collaborators.get(siteID);
+        return collaborator != null && collaborator.isConnectedWith(webSocket);
     }
 
     public void broadcast(Message.IEncodable message) {

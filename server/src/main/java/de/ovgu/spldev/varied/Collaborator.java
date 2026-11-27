@@ -89,6 +89,10 @@ public class Collaborator {
         this.webSocket = webSocket;
     }
 
+    boolean isConnectedWith(WebSocket webSocket) {
+        return this.webSocket == webSocket;
+    }
+
     void onMessage(Message message) throws Message.InvalidMessageException {
         Objects.requireNonNull(message, "no message given");
         Logger.info("received {} message from collaborator {}", message.getType(), this);

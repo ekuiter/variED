@@ -350,6 +350,21 @@ The repository now includes a multi-stage Java 21 `Dockerfile`, a minimal Docker
 build context, and a Render Blueprint for a free public demonstration. The
 runtime image contains only the installed Jetty distribution, runs without root,
 uses a heap cap suitable for the 512 MB demo instance, and explicitly selects the
-original collaborative kernel. Render's free service can sleep and restart, so
+locking kernel. Render's free service can sleep and restart, so
 the deployment is intentionally a demonstration rather than durable hosting.
+
+JVM kernel namespaces are AOT compiled into the server artifact, and locking
+mode uses a server-only locking facade rather than initializing collaboration
+graphs and profiling code. Kernel warm-up happens before Jetty accepts
+connections and logs its duration, so a slow free-tier cold start cannot block
+the first `JOIN_REQUEST` while all WebSockets wait behind the server lock.
+
+The deployment investigation also found two WebSocket reconnection races. The
+client previously reused its captured `/initialize` URL after it had received a
+site ID and could open a competing Sockette while the first was reconnecting.
+The server could then process the obsolete socket's close callback after its
+replacement connected, removing the replacement from every editing session.
+Reconnect URLs are now derived from current state, one Sockette owns an abnormal
+reconnect, and stale close callbacks are ignored. Client and server regression
+tests cover assigned-site reconnects and replacement-connection identity.
 

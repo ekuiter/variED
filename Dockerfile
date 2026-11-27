@@ -28,7 +28,7 @@ USER varied
 WORKDIR /opt/varied
 
 ENV PORT=10000
-ENV VARIED_KERNEL=collaborative
+ENV VARIED_KERNEL=locking
 ENV JAVA_OPTS="-Xms32m -Xmx320m -XX:+UseSerialGC"
 
 EXPOSE 10000

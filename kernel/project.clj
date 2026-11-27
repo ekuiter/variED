@@ -32,7 +32,10 @@
                  [com.cognitect/transit-clj "1.2.372"]
                  [com.taoensso/tufte "3.1.0"]]
   :plugins [[lein-codox "0.10.8" :scope "test"]]
-  :aot :all
+  ;; The server packages these classes so a low-CPU deployment does not compile
+  ;; the entire kernel while the first WebSocket JOIN_REQUEST is waiting.
+  :aot [#"^kernel\."]
+  :clean-non-project-classes true
   :codox {:metadata    {:doc/format :markdown}
           :output-path "../build/kernel-documentation"
           :source-uri  "https://github.com/ekuiter/variED/blob/{git-commit}/kernel/{filepath}#L{line}"}

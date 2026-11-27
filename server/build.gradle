@@ -50,7 +50,9 @@ javadoc {
 
 processResources {
     dependsOn ':client:build'
+    dependsOn ':kernel:buildServer'
     from '../client/build'
+    from '../kernel/target/classes'
     from('src/main/webapp') {
         include 'WEB-INF/**'
     }

@@ -33,6 +33,10 @@ function getSiteID() {
     return state && state.myself ? state.myself.siteID : 'initialize';
 }
 
+export function currentWebSocketUrl(): string {
+    return constants.server.webSocket(getSiteID());
+}
+
 export function isSimulateOffline() {
     const state: State | undefined =
         (window as any).app && (window as any).app.store && (window as any).app.store.getState();
@@ -54,7 +58,7 @@ const getWebSocket = ((): () => Promise<Sockette> => {
 
     function connect(): Promise<Sockette> {
         return promise = new Promise((resolve, reject) => {
-            const url = constants.server.webSocket(getSiteID());
+            const url = currentWebSocketUrl();
             logger.logTagged({tag}, () => `connecting to ${url}`);
 
             if (isSimulateOffline()) {
@@ -70,7 +74,11 @@ const getWebSocket = ((): () => Promise<Sockette> => {
 
                 onclose(e) {
                     logger.warnTagged({tag}, () => `closed with code ${e.code} and reason ${e.reason}`);
-                    promise = undefined;
+                    // Sockette reconnects abnormal closes itself. Keep returning the
+                    // same wrapper while it reconnects so callers do not open a
+                    // competing socket. Normal closes do not reconnect.
+                    if (e.code === 1000 || e.code === 1005)
+                        promise = undefined;
                     // TODO: notify user that WebSocket was closed
                 },
 
@@ -82,8 +90,9 @@ const getWebSocket = ((): () => Promise<Sockette> => {
 
                 onreconnect() {
                     // TODO: notify user of reconnect
-                    logger.logTagged({tag}, () => `reconnect to ${url}`);
-                    return url;
+                    const reconnectUrl = currentWebSocketUrl();
+                    logger.logTagged({tag}, () => `reconnect to ${reconnectUrl}`);
+                    return reconnectUrl;
                 },
 
                 onmessage(message) {

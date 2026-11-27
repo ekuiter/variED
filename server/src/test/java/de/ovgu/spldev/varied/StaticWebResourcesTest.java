@@ -60,6 +60,14 @@ class StaticWebResourcesTest {
                 () -> "Fluent icon font is missing: " + font));
     }
 
+    @Test
+    void clojureKernelIsAheadOfTimeCompiled() {
+        assertNotNull(getClass().getClassLoader().getResource("kernel/api__init.class"),
+                "server distribution must not compile the kernel on first model join");
+        assertNotNull(getClass().getClassLoader().getResource("kernel/api/locking_server__init.class"),
+                "server distribution must contain the lightweight locking facade");
+    }
+
     private static String stripLeadingSlash(String path) {
         return path.startsWith("/") ? path.substring(1) : path;
     }

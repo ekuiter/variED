@@ -11,13 +11,36 @@ import java.util.HashMap;
 import java.util.UUID;
 
 public class Kernel {
-    private static String KERNEL_NAMESPACE = "kernel.api";
+    private static final String KERNEL_MODE = configuredMode();
+    // Locking mode bypasses the shared CLJC facade because that facade eagerly
+    // loads the collaborative implementation. locking-server is only an internal
+    // server adapter; both actual kernels retain the common public API.
+    private static final String KERNEL_NAMESPACE = "locking".equals(KERNEL_MODE)
+            ? "kernel.api.locking-server"
+            : "kernel.api";
     private Artifact.Path artifactPath;
     private Object context = null;
 
     static {
+        long started = System.nanoTime();
         Logger.info("booting up kernel");
         Clojure.var("clojure.core", "require").invoke(Clojure.read(KERNEL_NAMESPACE));
+        Logger.info("kernel ready in {} ms", (System.nanoTime() - started) / 1_000_000);
+    }
+
+    private static String configuredMode() {
+        String mode = System.getProperty("varied.kernel");
+        if (mode == null || mode.trim().isEmpty())
+            mode = System.getenv().getOrDefault("VARIED_KERNEL", "locking");
+        mode = mode.trim().toLowerCase();
+        if (!mode.equals("locking") && !mode.equals("collaborative"))
+            throw new IllegalArgumentException("unknown kernel mode " + mode);
+        return mode;
+    }
+
+    /** Loads the shared kernel facade before the server accepts WebSockets. */
+    public static void warmUp() {
+        // Invoking this method is sufficient to run the static initializer.
     }
 
     static class CallException extends RuntimeException {
@@ -79,10 +102,7 @@ public class Kernel {
 
     public Kernel(Artifact.Path artifactPath, IFeatureModel initialFeatureModel) {
         this.artifactPath = artifactPath;
-        String kernelMode = System.getProperty("varied.kernel");
-        if (kernelMode == null || kernelMode.trim().isEmpty())
-            kernelMode = System.getenv().getOrDefault("VARIED_KERNEL", "locking");
-        callKernel("setKernelMode", kernelMode);
+        callKernel("setKernelMode", KERNEL_MODE);
         callKernelAtomic("serverInitialize", FeatureModelFormat.toKernel(initialFeatureModel));
     }
 
