@@ -6,6 +6,7 @@ import de.ovgu.spldev.varied.messaging.Api;
 import de.ovgu.spldev.varied.messaging.Message;
 import de.ovgu.spldev.varied.util.CollaboratorUtils;
 import de.ovgu.spldev.varied.util.FeatureModelUtils;
+import de.ovgu.spldev.varied.analysis.FeatJARAnalyzer;
 import org.tinylog.Logger;
 
 import java.util.*;
@@ -144,6 +145,12 @@ public abstract class CollaborativeSession {
                 Api.ExportArtifact exportArtifactMessage = (Api.ExportArtifact) message;
                 exportArtifactMessage.data = FeatureModelUtils.serializeFeatureModel(toFeatureModel(), exportArtifactMessage.format);
                 collaborator.send(exportArtifactMessage);
+                return true;
+            }
+
+            if (message instanceof Api.AnalyzeFeatureModel) {
+                collaborator.send(new Api.AnalyzeFeatureModel(
+                        artifactPath, FeatJARAnalyzer.analyze(toFeatureModel())));
                 return true;
             }
 

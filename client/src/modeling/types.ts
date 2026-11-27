@@ -16,6 +16,7 @@ export const PARENT_ID = 'parent-ID';
 export const GROUP_TYPE = 'group-type';
 export const GRAVEYARDED = 'graveyarded?';
 export const FORMULA = 'formula';
+export const ORDER = 'order';
 
 export enum ConstraintType {
     unknown = 'unknown',
@@ -47,7 +48,8 @@ export interface KernelFeature {
     [OPTIONAL]: boolean,
     [ABSTRACT]: boolean,
     [PARENT_ID]?: string | null,
-    [GROUP_TYPE]: GroupType
+    [GROUP_TYPE]: GroupType,
+    [ORDER]?: number
 };
 
 export type KernelConstraintFormulaAtom = ConstraintType | string;
@@ -57,7 +59,8 @@ export type KernelConstraintFormula = KernelConstraintFormulaAtom | KernelConstr
 export interface KernelConstraint {
     [ID_KEY]?: string, // added dynamically, see KernelFeature
     [GRAVEYARDED]: boolean,
-    [FORMULA]: KernelConstraintFormula
+    [FORMULA]: KernelConstraintFormula,
+    [ORDER]?: number
 };
 
 export interface KernelFeatureModel {

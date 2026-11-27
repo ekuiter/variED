@@ -10,7 +10,7 @@ export default ({isOpen, onDismissed}: {isOpen: boolean, onDismissed: () => void
     <Panel
         isOpen={isOpen}
         type={PanelType.smallFixedFar}
-        onDismissed={onDismissed}
+        onDismiss={onDismissed}
         isLightDismiss={true}
         headerText={i18n.t('overlays.aboutPanel.title')}>
         {i18n.getElement('overlays.aboutPanel.content')}

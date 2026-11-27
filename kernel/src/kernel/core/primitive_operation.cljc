@@ -60,7 +60,8 @@
   [FM ID attribute]
   (case attribute
     :formula (FM/get-constraint-formula FM ID)
-    :graveyarded? (FM/get-constraint-graveyarded? FM ID)))
+    :graveyarded? (FM/get-constraint-graveyarded? FM ID)
+    (FM/get-constraint-property FM ID attribute)))
 
 ; operation definitions
 
@@ -242,7 +243,8 @@
   (p ::_apply
      (case attribute
        :graveyarded? (FM/set-constraint-graveyarded? FM ID new-value)
-       :formula (FM/set-constraint-formula FM ID new-value))))
+       :formula (FM/set-constraint-formula FM ID new-value)
+       (FM/set-constraint-property FM ID attribute new-value))))
 
 (defmethod _apply :assert-no-child-added [FM _PO]
   (p ::_apply

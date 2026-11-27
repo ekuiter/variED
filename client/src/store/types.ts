@@ -20,6 +20,13 @@ export interface Votes {
     [siteID: string]: string
 };
 
+export interface FeatureModelAnalysis {
+    valid: boolean,
+    coreFeatures: string[],
+    deadFeatures: string[],
+    durationMs: number
+}
+
 export interface FeatureDiagramCollaborativeSession extends CollaborativeSession {
     kernelContext: KernelContext,
     kernelCombinedEffect: KernelCombinedEffect,
@@ -30,7 +37,9 @@ export interface FeatureDiagramCollaborativeSession extends CollaborativeSession
     voterSiteIDs?: string[],
     votes: Votes,
     transitionResolutionOutcome?: string,
-    transitionConflictDescriptor?: KernelConflictDescriptor
+    transitionConflictDescriptor?: KernelConflictDescriptor,
+    analysis?: FeatureModelAnalysis,
+    analysisPending: boolean
 };
 
 export interface State {
@@ -63,7 +72,9 @@ export const initialFeatureDiagramCollaborativeSessionState =
         selectedFeatureIDs: [],
         collapsedFeatureIDs: [],
         voterSiteIDs: undefined,
-        votes: {}
+        votes: {},
+        analysis: undefined,
+        analysisPending: false
     });
 
 export type OnSelectFeatureFunction = (payload: {featureID: string}) => void;
@@ -96,6 +107,7 @@ export type OnCreateFeatureAboveFunction = (payload: {featureIDs: string[]}) => 
 export type OnRemoveFeatureFunction = (payload: {featureIDs: string[]}) => Promise<void>;
 export type OnRemoveFeatureSubtreeFunction = (payload: {featureIDs: string[]}) => Promise<void>;
 export type OnMoveFeatureSubtreeFunction = (payload: {featureID: string, featureParentID: string}) => Promise<void>;
+export type OnReorderFeatureFunction = (payload: {featureID: string, beforeFeatureID?: string}) => Promise<void>;
 export type OnSetFeatureNameFunction = (payload: {featureID: string, name: string}) => Promise<void>;
 export type OnSetFeatureDescriptionFunction = (payload: {featureID: string, description: string}) => Promise<void>;
 export type OnSetFeatureAbstractFunction = (payload: {featureIDs: string[], value: boolean}) => Promise<void>;
@@ -108,11 +120,13 @@ export type OnSetFeatureAlternativeFunction = (payload: {featureIDs: string[]}) 
 export type OnCreateConstraintFunction = (payload: {formula: KernelConstraintFormula}) => Promise<void>;
 export type OnSetConstraintFunction = (payload: {constraintID: string, formula: KernelConstraintFormula}) => Promise<void>;
 export type OnRemoveConstraintFunction = (payload: {constraintID: string}) => Promise<void>;
+export type OnReorderConstraintFunction = (payload: {constraintID: string, beforeConstraintID?: string}) => Promise<void>;
 export type OnToggleFeatureGroupTypeFunction = (payload: {feature: Feature}) => Promise<void>;
 export type OnSetUserProfileFunction = (payload: {name: string}) => Promise<void>;
 export type OnResetFunction = () => Promise<void>;
 export type OnVoteFunction = (payload: {versionID?: string}) => Promise<void>;
 export type OnSetVotingStrategyFunction = (payload: {votingStrategy: string, onlyInvolved: boolean}) => Promise<void>;
+export type OnAnalyzeFeatureModelFunction = (payload: {artifactPath: ArtifactPath}) => Promise<void>;
 
 // Props that may derived from the state to use in React components.
 // This enforces the convention that a prop called 'on...' has the same type in all components.
@@ -135,6 +149,8 @@ export type StateDerivedProps = Partial<{
     overlayProps: OverlayProps,
     voterSiteIDs: string[],
     votes: Votes,
+    analysis: FeatureModelAnalysis,
+    analysisPending: boolean,
 
     onSelectFeature: OnSelectFeatureFunction,
     onDeselectFeature: OnDeselectFeatureFunction,
@@ -166,6 +182,7 @@ export type StateDerivedProps = Partial<{
     onRemoveFeature: OnRemoveFeatureFunction,
     onRemoveFeatureSubtree: OnRemoveFeatureSubtreeFunction,
     onMoveFeatureSubtree: OnMoveFeatureSubtreeFunction,
+    onReorderFeature: OnReorderFeatureFunction,
     onSetFeatureName: OnSetFeatureNameFunction,
     onSetFeatureDescription: OnSetFeatureDescriptionFunction,
     onSetFeatureAbstract: OnSetFeatureAbstractFunction,
@@ -178,9 +195,11 @@ export type StateDerivedProps = Partial<{
     onCreateConstraint: OnCreateConstraintFunction,
     onSetConstraint: OnSetConstraintFunction,
     onRemoveConstraint: OnRemoveConstraintFunction,
+    onReorderConstraint: OnReorderConstraintFunction,
     onToggleFeatureGroupType: OnToggleFeatureGroupTypeFunction,
     onSetUserProfile: OnSetUserProfileFunction,
     onReset: OnResetFunction,
     onVote: OnVoteFunction,
-    onSetVotingStrategy: OnSetVotingStrategyFunction
+    onSetVotingStrategy: OnSetVotingStrategyFunction,
+    onAnalyzeFeatureModel: OnAnalyzeFeatureModelFunction
 }>;

@@ -99,7 +99,9 @@ the selected mode to browser clients, so both sides use the same implementation.
 - [x] Restrict import/export UI claims to implemented FeatJAR XML/DIMACS support.
 - [x] Update the Heroku process/JDK metadata for the standalone distribution.
 - [x] Update direct vulnerable export/ID dependencies without changing the UI.
-- [ ] Perform visual browser QA of the major diagramming/editing flows.
+- [x] Perform an initial visual browser QA pass of the packaged application.
+- [x] Repair command icons, panel dismissal, empty-model creation, and constraint
+  context-menu editing found during that pass.
 
 ## Implemented structure
 
@@ -128,11 +130,13 @@ the selected mode to browser clients, so both sides use the same implementation.
 
 ## Verification log
 
-- `bash lein test`: 5 tests, 1,200 assertions, zero failures/errors. This includes
-  all original collaborative tests and a new facade/locking convergence test.
+- `bash lein test`: 6 tests, 1,202 assertions, zero failures/errors. This includes
+  all original collaborative tests, a facade/locking convergence test, and sparse
+  feature/constraint ordering coverage.
 - `./gradlew :server:test`: passes, including FeatJAR XML load, kernel conversion,
-  reverse conversion, serialization, and reparse of `Car.xml`.
-- `npm test -- --watchAll=false`: 23 suites, 154 tests, 22 snapshots pass.
+  reverse conversion, serialization, reparse of `Car.xml`, and real SAT4J
+  valid/void plus core-feature analyses.
+- `npm test -- --watchAll=false`: 27 suites, 173 tests, 22 snapshots pass.
 - The client suite passes after the React/Fluent and D3 major upgrades. SVG
   snapshots now assert generated DOM instead of D3's private selection class
   representation. A new DOM interaction test exercises D3 3's event/datum
@@ -151,9 +155,61 @@ the selected mode to browser clients, so both sides use the same implementation.
   respectively.
 - Fresh packaged-runtime check after the client upgrades: `/` and the generated
   `static/js/main.009e668d.js` return 200, while `/settings.gradle` returns 404.
-- Interactive visual QA was attempted on 2026-11-27, but no in-app or external
-  browser was connected to the session. This remains the next validation step;
-  no alternative browser automation was substituted.
+- Interactive visual QA against the packaged Jetty distribution on 2026-11-27
+  verified the command palette, Settings panel, `Examples/Car`, and creation of
+  a root-only model. All Fluent icon font subsets load, Settings closes through
+  both its X button and the light-dismiss overlay, and root-only creation opens
+  a visible `Root` diagram without browser-console errors.
+- The browser pass found a packaging race: `server:processResources` could run
+  before `client:build`, leaving the runnable JAR one client revision behind.
+  The task dependency is now explicit, generated web assets replace obsolete
+  hashed files, and Fluent icon fonts are synchronized from the installed npm
+  package before each client build.
+- Permanent regression coverage now includes Fluent panel dismissal, loading and
+  initializing the root-only XML template, and right-click edit/remove actions
+  for constraints. It also includes a real D3 mouse-drag gesture for moving a
+  feature subtree and homepage project/artifact grouping.
+- Constraint context menus now suppress the browser-native menu across the entire
+  companion view, anchor their Fluent menu at the click point, and keep the edit
+  dialog open with inline feedback for invalid formulas. Constraint rows support
+  drag reordering with an animated insertion marker.
+- Features and constraints now carry optional sparse numeric `order` ranks. FeatJAR
+  import records source tree/constraint order, the browser sorts by rank with a
+  deterministic ID fallback for old contexts, and FeatJAR export preserves the
+  result. A reorder normalizes the affected sibling group so imported models without
+  ranks also reorder correctly. Both kernel facades expose the same operation; the
+  locking kernel serializes it, while concurrent collaborative changes to the same
+  group intentionally conflict. Sibling and parent drops have distinct animated
+  previews.
+- The homepage now presents every project as a responsive card, links its first
+  five artifacts, reports the remaining count, and offers direct create/open
+  actions. Deliberately no model thumbnails are shown. User-facing
+  session commands now say open/close/switch feature model; internal
+  collaboration-oriented identifiers remain unchanged to minimize risk.
+- The former fixed constraint pane is now a movable horizontal/vertical companion
+  surface with persistent Constraints, Outline, Analysis, and Quality tabs. It can
+  be closed from its toolbar and reopened directly to any tab from the View menu.
+  The split separator exposes WAI-ARIA separator state and supports arrow-key
+  resizing; document drag listeners are removed when the view unmounts.
+- Small models (up to 200 features) automatically run FeatJAR SAT4J validity and
+  core/dead-feature analysis. Larger models use the explicit Run button. Analysis
+  results are invalidated after kernel edits/conflict resolution, and persisted
+  settings are migrated when new settings such as the active companion tab are
+  introduced.
+- A follow-up packaged browser pass verified the tab-as-header layout, explicit
+  quality-rule explanations, FeatJAR analysis activation, and Outline collapse
+  synchronization plus contextual feature actions. It also exposed and fixed a
+  legacy full-viewport child height that made a vertical split taller than its
+  container. The final live geometry check moved the pointer to y=450 and measured
+  the divider at y=450. Sibling reorder and a subtree move both survived reload.
+  File > Home opened the card-based homepage, which showed five artifacts for each
+  project and no preview elements.
+- `./gradlew documentation` builds a static documentation site containing Codox
+  kernel and Javadoc server references. `.github/workflows/documentation.yml`
+  publishes that artifact with GitHub Pages Actions on relevant `main` changes or
+  manual dispatch; generated files are not committed to a `gh-pages` branch. The
+  repository Pages source is configured for workflow deployments at
+  `https://ekuiter.github.io/variED/`.
 - Client audit count after focused upgrades: 30 total (9 low, 4 moderate,
   17 high, 0 critical), down from 39 (including 3 critical). Canvg, svg2pdf,
   jsPDF, UUID, and AJV now use maintained versions. The remaining advisories are
@@ -172,11 +228,32 @@ were intentionally not mixed into this compatibility-focused revival. CRA 5 is
 also the source of the remaining audit findings and should eventually be replaced
 as a separate toolchain project.
 
-## Next task
+## UI follow-up backlog
 
-Run visual browser QA against the packaged server, especially loading and editing
-`Examples/Car`, with extra attention to diagram click/context-menu, zoom, collapse,
-and transition behavior after D3 3. Add automated packaged-server smoke coverage
-if practical. Treat replacement of CRA 5 and any React 19/Router 7/Redux 5
-migration as a separate follow-up rather than part of the minimal revival.
+The first browser pass fixed the small, high-confidence regressions. Continue in
+this order to keep interaction and data-model changes reviewable:
+
+1. [x] Browser-test the new constraint context menu and add packaged static-resource
+   smoke coverage so a stale client bundle or missing hashed font cannot recur.
+2. [ ] Feature drag-and-drop invokes move-subtree for a different parent and ordered
+   reorder operations for siblings, rejects cycles/current-parent no-ops, uses a
+   normal pointer at rest, and shows animated parent/insertion previews. Permanent
+   mouse gesture tests cover sibling reordering and near-miss target snapping; finish
+   a fresh packaged round-trip QA pass and later continue touch-device QA.
+3. [x] Add transparent feature and constraint ordering without changing the paper's
+   parent-ID move semantics. Optional sparse ranks preserve old contexts and FeatJAR
+   order while explicit reorder operations remain independently conflict-detectable.
+4. [x] The homepage, direct Home navigation, open/close/switch terminology, denser
+   project artifact lists, and common File/Edit/View menu coverage are updated.
+5. [x] Evolve the fixed feature/constraint split into movable tabbed companion views:
+   constraints, outline, FeatJAR analyses, and quality diagnostics. Preserve the
+   diagram as the primary surface and add horizontal/vertical layouts.
+
+Quality-of-life candidates still worth a later pass: an explicit dirty/save
+status, clearer empty/error states, keyboard discoverability in context menus,
+arbitrary VS Code-style docking, and a user-configurable automatic-analysis
+threshold. The current threshold is deliberately fixed at 200 features.
+
+Treat replacement of CRA 5 and any React 19/Router 7/Redux 5 migration as a
+separate toolchain project rather than part of the compatibility-focused revival.
 

@@ -23,7 +23,7 @@ locking mode. Feature-model I/O is backed by
 **Detailed resources** are available about ...
 
 - ... conceptual foundations: [SE'23 slides](https://github.com/ekuiter/variED-meta/blob/master/se23-slides.pdf), [**EMSE '21 paper**](https://github.com/ekuiter/variED-meta/blob/master/emse21.pdf), [**SPLC '19 paper**](https://github.com/ekuiter/variED-meta/blob/master/splc19-foundations.pdf) + [slides](https://github.com/ekuiter/variED-meta/blob/master/splc19-foundations-slides.pdf), [**Bachelor thesis**](https://github.com/ekuiter/variED-meta/blob/master/thesis.pdf) + [slides](https://github.com/ekuiter/variED-meta/blob/master/thesis-slides.pdf), [FOSD '19 slides](https://github.com/ekuiter/variED-meta/blob/master/fosd19-slides.pdf)
-- ... implementation details: [**Tutorial**](https://github.com/ekuiter/variED-meta/blob/master/splc19-foundations-artifact.pdf), [API documentation](API.md), [kernel documentation](https://s3.eu-central-1.amazonaws.com/de.ovgu.spldev.varied/kernel-documentation/index.html)
+- ... implementation details: [**Tutorial**](https://github.com/ekuiter/variED-meta/blob/master/splc19-foundations-artifact.pdf), [API documentation](API.md), [generated kernel and server documentation](https://ekuiter.github.io/variED/)
 - ... [evaluation results](https://github.com/ekuiter/variED-meta/tree/master/evaluation) (questionnaire and anonymized responses)
 
 ### Getting Started
@@ -90,9 +90,11 @@ modeling.
 The server relies on [FeatJAR](https://github.com/FeatureIDE/FeatJAR) for feature
 model representation and XML/DIMACS I/O.
 The client-server interface is described in [API.md](API.md).
-For the Clojure kernel,
-[documentation](https://s3.eu-central-1.amazonaws.com/de.ovgu.spldev.varied/kernel-documentation/index.html) 
-is available as well.
+The [generated documentation](https://ekuiter.github.io/variED/) contains the
+Clojure kernel and Java server API references. GitHub Actions rebuilds and
+publishes it after documentation-relevant changes to `main`; run
+`./gradlew documentation` to generate the same site locally in
+`build/documentation-site`.
 
 ### Development
 

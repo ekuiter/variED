@@ -47,7 +47,7 @@ export default class extends React.Component<UserProfilePanelProps, UserProfileP
             <Panel
                 type={PanelType.smallFixedFar}
                 isOpen={isOpen}
-                onDismissed={onDismissed}
+                onDismiss={onDismissed}
                 isLightDismiss={true}
                 headerText={i18n.t('overlays.userProfilePanel.title')}
                 onRenderFooterContent={this.onRenderFooterContent}>

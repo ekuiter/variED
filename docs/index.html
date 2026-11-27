@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>variED documentation</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+    body { margin: 0 auto; max-width: 860px; padding: 3rem 1.5rem; }
+    h1 { margin-bottom: .25rem; }
+    .subtitle { color: #666; margin-top: 0; }
+    .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 2rem 0; }
+    .card { border: 1px solid #aaa7; border-radius: .5rem; color: inherit; padding: 1rem; text-decoration: none; }
+    .card:hover { border-color: #0078d4; box-shadow: 0 2px 10px #0002; }
+    .card h2 { font-size: 1.1rem; margin-top: 0; }
+    code { background: #8882; border-radius: .2rem; padding: .1rem .3rem; }
+    @media (prefers-color-scheme: dark) { .subtitle { color: #bbb; } }
+  </style>
+</head>
+<body>
+  <h1>variED documentation</h1>
+  <p class="subtitle">Generated from the current source on every relevant push to <code>main</code>.</p>
+  <div class="cards">
+    <a class="card" href="kernel/index.html">
+      <h2>Clojure kernel API</h2>
+      <p>The shared facade and the interchangeable locking and collaborative kernels.</p>
+    </a>
+    <a class="card" href="server/index.html">
+      <h2>Java server API</h2>
+      <p>Jetty, WebSocket, FeatJAR conversion, analysis, and server-side editing sessions.</p>
+    </a>
+    <a class="card" href="https://github.com/ekuiter/variED/blob/main/API.md">
+      <h2>Wire protocol</h2>
+      <p>Messages exchanged between the TypeScript client and Java server.</p>
+    </a>
+    <a class="card" href="https://github.com/ekuiter/variED/blob/main/MIGRATION.md">
+      <h2>Revival log</h2>
+      <p>Architecture decisions, migration status, verification, and follow-up work.</p>
+    </a>
+  </div>
+  <p><a href="https://github.com/ekuiter/variED">Source repository</a></p>
+</body>
+</html>

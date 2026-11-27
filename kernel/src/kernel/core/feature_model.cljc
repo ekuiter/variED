@@ -149,6 +149,11 @@
   [FM ID]
   (get-in FM [:constraints ID :graveyarded?]))
 
+(defn get-constraint-property
+  "Returns an additional property of a constraint, such as its display order."
+  [FM ID property]
+  (get-in FM [:constraints ID property]))
+
 (defn referenced-feature-ID-set [formula]
   (if (vector? formula)
     (reduce #(set/union %1 (referenced-feature-ID-set %2))
@@ -232,6 +237,11 @@
   "Sets the given constraint's formula."
   [FM ID formula]
   (assoc-in FM [:constraints ID :formula] formula))
+
+(defn set-constraint-property
+  "Sets an additional property of a constraint, such as its display order."
+  [FM ID property value]
+  (assoc-in FM [:constraints ID property] value))
 
 ; helpers for conflict detection
 

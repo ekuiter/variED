@@ -129,12 +129,20 @@ class Kernel {
         return this._callKernel(api => api.operationSetFeatureProperty(ID, property, value));
     }
 
+    operationReorderFeature(ID: string, beforeID?: string): KernelData {
+        return this._callKernel(api => api.operationReorderFeature(ID, beforeID || null));
+    }
+
     operationCreateConstraint(formula: KernelConstraintFormula): KernelData {
         return this._callKernel(api => api.operationCreateConstraint(formula));
     }
 
     operationSetConstraint(ID: string, formula: KernelConstraintFormula): KernelData {
         return this._callKernel(api => api.operationSetConstraint(ID, formula));
+    }
+
+    operationReorderConstraint(ID: string, beforeID?: string): KernelData {
+        return this._callKernel(api => api.operationReorderConstraint(ID, beforeID || null));
     }
 
     operationRemoveConstraint(ID: string): KernelData {

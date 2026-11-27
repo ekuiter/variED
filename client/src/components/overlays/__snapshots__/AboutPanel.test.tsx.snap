@@ -5,7 +5,7 @@ exports[`AboutPanel renders correctly 1`] = `
   headerText="About"
   isLightDismiss={true}
   isOpen={true}
-  onDismissed={[MockFunction]}
+  onDismiss={[MockFunction]}
   type={1}
 >
   <div>

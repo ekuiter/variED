@@ -17,6 +17,17 @@
           fm (CO/_apply fm (CO/make (CO/invert-PO-sequence (CO/invert-PO-sequence op)) nil nil nil))] ; redo creation
       fm)))
 
+(deftest ordering-imported-models-without-ranks
+  (let [fm (example-FM)
+        feature-op (CO/reorder-feature fm :CDT :JDT)
+        fm (CO/_apply fm (CO/make feature-op nil nil nil))
+        constraint-op (CO/reorder-constraint fm :2 :1)
+        fm (CO/_apply fm (CO/make constraint-op nil nil nil))]
+    (is (< (FM/get-feature-property fm :CDT :order)
+           (FM/get-feature-property fm :JDT :order)))
+    (is (< (FM/get-constraint-property fm :2 :order)
+           (FM/get-constraint-property fm :1 :order)))))
+
 (deftest vector-clock
   (testing "simple demonstration of vector clocks and causality"
     (initialize-mesh-topology! (example-FM) :A :B)

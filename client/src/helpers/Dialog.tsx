@@ -86,7 +86,7 @@ export class DialogContextualMenu extends React.Component<DialogContextualMenuPr
 interface TextFieldDialogProps {
     isOpen: boolean,
     onDismiss: () => void,
-    onSubmit: (value: string, textFieldRef: RefObject<ITextField>) => void,
+    onSubmit: (value: string, textFieldRef: RefObject<ITextField>) => void | boolean,
     title: string,
     defaultValue?: string,
     submitText: string,
@@ -114,9 +114,10 @@ export class TextFieldDialog extends React.Component<TextFieldDialogProps, TextF
     getValue = (): string => typeof this.state.value === 'undefined' ? this.props.defaultValue || '' : this.state.value;
 
     onSubmit = () => {
-        this.props.onSubmit(this.getValue(), this.textFieldRef);
-        this.setState({value: undefined});
-        this.props.onDismiss();
+        if (this.props.onSubmit(this.getValue(), this.textFieldRef) !== false) {
+            this.setState({value: undefined});
+            this.props.onDismiss();
+        }
     };
 
     onKeyPress = (event: React.KeyboardEvent) => {

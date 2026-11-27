@@ -13,7 +13,7 @@ import {Settings} from '../store/settings';
 import {FeatureDiagramLayoutType} from '../types';
 import {present} from '../helpers/present';
 import logger from '../helpers/logger';
-import {FeatureNode, Feature, KernelFeatureModel, DESCRIPTION, ABSTRACT, HIDDEN, OPTIONAL, NAME, KernelFeature, KernelConstraint, CONSTRAINTS, ConstraintType, FEATURES, CHILDREN_CACHE, KernelConstraintFormula, GRAVEYARDED, FORMULA, ID_KEY, KernelConstraintFormulaAtom, GROUP_TYPE, GroupType, NIL} from './types';
+import {FeatureNode, Feature, KernelFeatureModel, DESCRIPTION, ABSTRACT, HIDDEN, OPTIONAL, NAME, KernelFeature, KernelConstraint, CONSTRAINTS, ConstraintType, FEATURES, CHILDREN_CACHE, KernelConstraintFormula, GRAVEYARDED, FORMULA, ID_KEY, KernelConstraintFormulaAtom, GROUP_TYPE, GroupType, NIL, ORDER} from './types';
 import {getViewportWidth, getViewportHeight} from '../helpers/withDimensions';
 // @ts-ignore: no declarations available for s-expression
 import SParse from 's-expression';
@@ -232,6 +232,13 @@ export class Constraint {
         return this.render(stringConstraintRenderer);
     }
 
+    toSExpression(): string {
+        const render = (formula: KernelConstraintFormula): string => Array.isArray(formula)
+            ? `(${formula[0]} ${formula.slice(1).map(render).join(' ')})`
+            : JSON.stringify(this.featureModel.getFeature(formula)?.name || formula);
+        return render(this.formula);
+    }
+
     getKey(): string {
         return this.ID.toString();
     }
@@ -338,10 +345,13 @@ class FeatureModel {
 
             const children = (kernelFeature: KernelFeature) =>
                 (childrenCache[kernelFeature[ID_KEY]!] || [])
-                    // sort features by ID as the kernel uses an arbitrary order (to avoid "jumping" features)
-                    // in the future, we may introduce a better ordering criterion
-                    // further, this may be inefficient for large models
-                    .sort()
+                    .sort((left, right) => {
+                        const leftOrder = features[left][ORDER], rightOrder = features[right][ORDER];
+                        if (leftOrder !== undefined || rightOrder !== undefined)
+                            return (leftOrder ?? Number.POSITIVE_INFINITY) -
+                                (rightOrder ?? Number.POSITIVE_INFINITY) || left.localeCompare(right);
+                        return left.localeCompare(right);
+                    })
                     .map(ID => features[ID]);
 
             if (childrenCache[NIL].length !== 1)
@@ -376,6 +386,10 @@ class FeatureModel {
             // TODO: this might be inefficient for large models
             // TODO: do we need to sort the constraints as well? do they "jump"?
             this._constraints = Object.values(constraints)
+                .sort((left, right) =>
+                    (left[ORDER] ?? Number.POSITIVE_INFINITY) -
+                    (right[ORDER] ?? Number.POSITIVE_INFINITY) ||
+                    left[ID_KEY]!.localeCompare(right[ID_KEY]!))
                 .map(kernelConstraint => new Constraint(kernelConstraint, this))
                 .filter(kernelConstraint => !kernelConstraint.isGraveyarded);
 

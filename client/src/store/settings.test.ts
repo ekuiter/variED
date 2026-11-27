@@ -1,6 +1,17 @@
-import {defaultSettings, getNewSettings, traverseSettings, cloneSettings} from './settings';
+import {defaultSettings, getNewSettings, traverseSettings, cloneSettings, migrateSettings} from './settings';
 
 describe('settings', () => {    
+    it('adds newly introduced settings to persisted settings', () => {
+        const oldSettings = cloneSettings(defaultSettings) as any;
+        delete oldSettings.views.activeCompanionView;
+        oldSettings.views.splitAt = 0.25;
+
+        const migrated = migrateSettings(oldSettings);
+
+        expect(migrated.views.activeCompanionView).toBe('constraints');
+        expect(migrated.views.splitAt).toBe(0.25);
+    });
+
     describe('getNewSettings', () => {
         it('sets new settings', () => {
             const defaultSettingsClone = cloneSettings(defaultSettings);

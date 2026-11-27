@@ -13,9 +13,24 @@ interface Props {
     enableSecondaryView: () => boolean
 };
 
-class SplitView extends React.Component<Props> {
+const SEPARATOR_SIZE = 12;
+
+export function splitAtPointer(direction: 'horizontal' | 'vertical', clientX: number, clientY: number,
+    rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>): number {
+    return direction === 'horizontal'
+        ? (clientX - rect.left) / (rect.width - SEPARATOR_SIZE)
+        : (clientY - rect.top) / (rect.height - SEPARATOR_SIZE);
+}
+
+export function primaryViewSize(direction: 'horizontal' | 'vertical', splitAt: number): CSSProperties {
+    const size = `calc(${splitAt * 100}% - ${splitAt * SEPARATOR_SIZE}px)`;
+    return direction === 'horizontal' ? {width: size} : {height: size};
+}
+
+export class SplitView extends React.Component<Props> {
     contentRef = React.createRef<HTMLDivElement>();
     handlerRef = React.createRef<HTMLDivElement>();
+    listenerController = new AbortController();
 
     componentDidMount() {
         let isDragging = false;
@@ -35,9 +50,8 @@ class SplitView extends React.Component<Props> {
                     e = e.touches[0];
 
                 const content = this.contentRef.current!,
-                    value = this.props.settings!.views.splitDirection === 'horizontal'
-                    ? (e.clientX - content.offsetLeft) / content.offsetWidth
-                    : (e.clientY - content.offsetTop) / content.offsetHeight;
+                    value = splitAtPointer(this.props.settings.views.splitDirection,
+                        e.clientX, e.clientY, content.getBoundingClientRect());
                 this.props.onSetSetting!({
                     path: 'views.splitAt',
                     value: Math.min(1, Math.max(0, value))
@@ -49,40 +63,64 @@ class SplitView extends React.Component<Props> {
                 isDragging = false;
             };
 
-        this.handlerRef.current!.addEventListener('mousedown', dragStart);
-        document.addEventListener('mousemove', dragMove);
-        document.addEventListener('mouseup', dragEnd);
+        const listenerOptions = {signal: this.listenerController.signal};
+        this.handlerRef.current!.addEventListener('mousedown', dragStart, listenerOptions);
+        document.addEventListener('mousemove', dragMove, listenerOptions);
+        document.addEventListener('mouseup', dragEnd, listenerOptions);
 
-        this.handlerRef.current!.addEventListener('touchstart', dragStart);
-        document.addEventListener('touchmove', dragMove);
-        document.addEventListener('touchend', dragEnd);
+        this.handlerRef.current!.addEventListener('touchstart', dragStart, listenerOptions);
+        document.addEventListener('touchmove', dragMove, listenerOptions);
+        document.addEventListener('touchend', dragEnd, listenerOptions);
 
         this.handlerRef.current!.addEventListener('dblclick', () => {
             this.props.onSetSetting!({
                 path: 'views.splitDirection',
                 value: this.props.settings!.views.splitDirection === 'horizontal' ? 'vertical' : 'horizontal'
             });
+        }, listenerOptions);
+    }
+
+    componentWillUnmount() {
+        this.listenerController.abort();
+    }
+
+    moveSeparator = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        const horizontal = this.props.settings.views.splitDirection === 'horizontal',
+            delta = event.key === (horizontal ? 'ArrowLeft' : 'ArrowUp') ? -0.05
+                : event.key === (horizontal ? 'ArrowRight' : 'ArrowDown') ? 0.05 : 0;
+        if (!delta)
+            return;
+        event.preventDefault();
+        this.props.onSetSetting({
+            path: 'views.splitAt',
+            value: Math.min(0.9, Math.max(0.1, this.props.settings.views.splitAt + delta))
         });
     }
 
     render() {
-        const enableSecondaryView = this.props.enableSecondaryView();
-
-        if (!this.contentRef.current)
-            this.forceUpdate(); // TODO: this is not ideal - instead, pass width/height of view as props?
+        const enableSecondaryView = this.props.enableSecondaryView() &&
+            this.props.settings.views.splitAt < 0.99;
 
         return (
             <div className={'content ' + this.props.settings!.views.splitDirection} ref={this.contentRef}>
-                {this.contentRef.current && this.props.renderPrimaryView(
+                {this.props.renderPrimaryView(
                     enableSecondaryView
                         ? {
                             flex: '0 0 auto',
-                            ...this.props.settings!.views.splitDirection === 'horizontal'
-                            ? {width: this.props.settings!.views.splitAt * (this.contentRef.current.offsetWidth - 12)}
-                            : {height: this.props.settings!.views.splitAt * (this.contentRef.current.offsetHeight - 12)}
+                            ...primaryViewSize(this.props.settings.views.splitDirection,
+                                this.props.settings.views.splitAt)
                         }
                         : {})}
-                <div className="handler" ref={this.handlerRef} style={{
+                <div className="handler" ref={this.handlerRef}
+                    role="separator"
+                    aria-label="Resize companion view"
+                    aria-orientation={this.props.settings.views.splitDirection === 'horizontal' ? 'vertical' : 'horizontal'}
+                    aria-valuemin={10}
+                    aria-valuemax={90}
+                    aria-valuenow={Math.round(this.props.settings.views.splitAt * 100)}
+                    tabIndex={enableSecondaryView ? 0 : -1}
+                    onKeyDown={this.moveSeparator}
+                    style={{
                     display: enableSecondaryView ? 'block' : 'none'
                 }}/>
                 {enableSecondaryView && this.props.renderSecondaryView()}

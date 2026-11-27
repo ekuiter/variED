@@ -133,7 +133,7 @@ export default class extends React.Component<SettingsPanelProps> {
                 className="settingsPanel"
                 isOpen={this.props.isOpen}
                 type={PanelType.smallFixedFar}
-                onDismissed={this.props.onDismissed}
+                onDismiss={this.props.onDismissed}
                 isLightDismiss={true}
                 headerText={i18n.t('overlays.settingsPanel.title')}>
 

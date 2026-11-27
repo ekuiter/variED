@@ -1,23 +1,37 @@
 (defproject kernel "SNAPSHOT"
   :description
-  "Collaborative real-time feature modeling kernel for variED.
-  Exposes a simple API that may be consumed by client and server to generate and
-  propagate feature modeling operations.
+  "Interchangeable feature-modeling kernels for variED.
+  `kernel.api` is the stable facade consumed by both the JVM server and the
+  ClojureScript browser client. It exposes the same editing and synchronization
+  API for two implementations:
+
+  * `kernel.api.locking` applies operations immediately. The server serializes
+    access with its traditional lock; this is the default mode.
+  * `kernel.api.collaborative` retains variED's original optimistic, real-time
+    collaboration and conflict-resolution algorithm.
+
+  The server selects `:locking` or `:collaborative` before initialization and
+  includes that mode in the initialization context, so every client transparently
+  selects the matching implementation.
+
   Written in Clojure to allow for a functional core, imperative shell architecture.
   Can be run in the JVM (on the server) or transpiled to JavaScript (on the client).
 
-  Run `lein repl` and `(require 'api)` to access the kernel API, e.g. `(api/client-initialize! ...)`.
+  Run `lein repl` and `(require '[kernel.api :as api])` to access the facade.
+  Call `(api/setKernelMode :collaborative)` before `serverInitialize` to select
+  the collaborative implementation; otherwise the locking implementation is used.
   Run `lein test` to run the integration tests.
   Run `lein codox` to generate this documentation.
 
-  As an introduction, refer to the `kernel.api` namespace."
+  Start with the `kernel.api` namespace, then consult `kernel.api.locking` or
+  `kernel.api.collaborative` for implementation details."
   :url "https://github.com/ekuiter/variED"
   :license {:name "LGPL v3"
-            :url  "https://github.com/ekuiter/variED/blob/master/LICENSE.txt"}
+            :url  "https://github.com/ekuiter/variED/blob/main/LICENSE.txt"}
   :dependencies [[org.clojure/clojure "1.12.7"]
                  [com.cognitect/transit-clj "1.2.372"]
                  [com.taoensso/tufte "3.1.0"]]
-  :plugins [[lein-codox "0.10.5" :scope "test"]]
+  :plugins [[lein-codox "0.10.8" :scope "test"]]
   :aot :all
   :codox {:metadata    {:doc/format :markdown}
           :output-path "../build/kernel-documentation"

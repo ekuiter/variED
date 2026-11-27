@@ -17,6 +17,7 @@ export interface Settings {
     views: {
         splitDirection: 'horizontal' | 'vertical', // at which axis to split views
         splitAt: number, // percentage of left/top view from 0 to 1
+        activeCompanionView: 'constraints' | 'outline' | 'analysis' | 'quality'
     },
     featureDiagram: {
         // settings paths that should NOT trigger a rerender of the feature diagram
@@ -93,7 +94,8 @@ export const defaultSettings: Settings = {
     },
     views: {
         splitDirection: getViewportWidth() > getViewportHeight() ? 'horizontal' : 'vertical',
-        splitAt: 0.6
+        splitAt: 0.6,
+        activeCompanionView: 'constraints'
     },
     featureDiagram: {
         doNotRerenderForPaths: ['treeLayout.useTransitions', 'treeLayout.transitionDuration'],
@@ -176,6 +178,19 @@ export function getNewSettings(settings: Settings, path: string, value: any): Se
 
 export function cloneSettings(settings: object): object {
     return JSON.parse(JSON.stringify(settings));
+}
+
+/** Adds settings introduced by newer releases while preserving known user choices. */
+export function migrateSettings(settings?: Partial<Settings>): Settings {
+    const mergeKnown = (defaults: any, saved: any): any => {
+        if (Array.isArray(defaults) || defaults === null || typeof defaults !== 'object')
+            return typeof saved === 'undefined' ? defaults : saved;
+        return Object.keys(defaults).reduce((merged, key) => ({
+            ...merged,
+            [key]: mergeKnown(defaults[key], saved && saved[key])
+        }), {});
+    };
+    return mergeKnown(defaultSettings, settings);
 }
 
 export function traverseSettings(settings: object,

@@ -111,6 +111,15 @@ describe('Dialog', () => {
             expect(onDismiss).toBeCalled();
         });
 
+        it('stays open when submission validation fails', () => {
+            const onSubmit = jest.fn(() => false),
+                onDismiss = jest.fn(),
+                wrapper = textFieldDialog(onSubmit, onDismiss);
+            wrapper.find(PrimaryButton).simulate('click');
+            expect(onSubmit).toBeCalled();
+            expect(onDismiss).not.toBeCalled();
+        });
+
         it('submits a text on enter when enabled', () => {
             const onSubmit = jest.fn(),
                 onDismiss = jest.fn(),

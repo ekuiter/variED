@@ -12,10 +12,9 @@ import actions from '../store/actions';
 import i18n from '../i18n';
 import {State, StateDerivedProps} from '../store/types';
 import logger from '../helpers/logger';
-import {enableConstraintsView} from './constraintsView/ConstraintsView';
 import {withRouter} from 'react-router';
 import {RouteProps, artifactPathToString} from '../types';
-import {redirectToArtifactPath} from '../router';
+import {history, redirectToArtifactPath} from '../router';
 
 const CommandBarContainer = (props: StateDerivedProps & RouteProps) => (
     <CommandBar
@@ -24,6 +23,13 @@ const CommandBarContainer = (props: StateDerivedProps & RouteProps) => (
                 text: i18n.t('commands.file'),
                 subMenuProps: {
                     items: [
+                        {
+                            key: 'home',
+                            text: 'Home',
+                            iconProps: {iconName: 'Home'},
+                            onClick: () => history.push('/')
+                        },
+                        makeDivider(),
                         ...props.collaborativeSessions!.length > 1
                             ? [{
                                 key: 'collaborativeSessions',
@@ -83,8 +89,10 @@ const CommandBarContainer = (props: StateDerivedProps & RouteProps) => (
                             commands.featureDiagram.setLayout(
                                 props.featureDiagramLayout!,
                                 props.onSetFeatureDiagramLayout!),
-                            ...enableConstraintsView(props.featureModel, props.transitionConflictDescriptor)
+                            ...!props.transitionConflictDescriptor
                                 ? [makeDivider(),
+                                    commands.featureDiagram.companionView(
+                                        props.settings!, props.onSetSetting!),
                                     commands.featureDiagram.showConstraintView(
                                         props.onSetSetting!, props.settings!.views.splitAt),
                                     commands.featureDiagram.splitConstraintViewHorizontally(

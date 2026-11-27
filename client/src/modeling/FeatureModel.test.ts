@@ -129,4 +129,18 @@ describe('FeatureModel', () => {
         expect(featureModel.isSiblingFeatures(['FeatureHouse', 'Munge', 'Antenna'])).toBe(true);
         expect(featureModel.isSiblingFeatures(['FeatureHouse', 'Eclipse'])).toBe(false);
     });
+
+    it('uses sparse order ranks for siblings and constraints', () => {
+        const kernelModel = JSON.parse(JSON.stringify(validFeatureModel));
+        kernelModel.features.JDT.order = 1024;
+        kernelModel.features.CDT.order = 0;
+        const constraintIDs = Object.keys(kernelModel.constraints);
+        kernelModel.constraints[constraintIDs[0]].order = 1024;
+        kernelModel.constraints[constraintIDs[1]].order = 0;
+        const featureModel = createFeatureModel(kernelModel, []);
+
+        expect(featureModel.hierarchy.children!.slice(0, 2).map(getID)).toEqual(['CDT', 'JDT']);
+        expect(featureModel.constraints.slice(0, 2).map(constraint => constraint.ID))
+            .toEqual([constraintIDs[1], constraintIDs[0]]);
+    });
 });

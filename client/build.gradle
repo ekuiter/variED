@@ -9,17 +9,23 @@ node {
 }
 
 tasks.named('npm_run_build') {
-    dependsOn 'npmInstall', ':kernel:buildClient'
+    dependsOn 'npmInstall', ':kernel:buildClient', 'syncFluentIconFonts'
+}
+
+tasks.register('syncFluentIconFonts') {
+    dependsOn 'npmInstall'
+    doLast {
+        delete fileTree(dir: 'public/assets', include: 'fabric-icons*.woff')
+        copy {
+            from 'node_modules/@fluentui/font-icons-mdl2/fonts'
+            into 'public/assets'
+            include 'fabric-icons*.woff'
+        }
+    }
 }
 
 tasks.register('build') {
     dependsOn 'npm_run_build'
-    doLast {
-        copy {
-            from 'build'
-            into '../server/src/main/webapp'
-        }
-    }
 }
 
 tasks.register('run') {
@@ -34,6 +40,5 @@ tasks.register('check', com.github.gradle.node.npm.task.NpmTask) {
 tasks.register('clean') {
     doLast {
         delete 'build'
-        delete fileTree(dir: '../server/src/main/webapp', exclude: 'WEB-INF')
     }
 }

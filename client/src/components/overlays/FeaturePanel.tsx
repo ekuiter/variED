@@ -60,7 +60,7 @@ export default class extends FeatureComponent()<Props> {
             <Panel
                 isOpen={this.props.isOpen}
                 type={PanelType.smallFixedFar}
-                onDismissed={this.props.onDismissed}
+                onDismiss={this.props.onDismissed}
                 isLightDismiss={true}
                 headerText={
                     <span>

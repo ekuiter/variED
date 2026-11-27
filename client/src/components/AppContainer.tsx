@@ -16,8 +16,8 @@ import {flushOutgoingMessageQueue, queueingMessageHandler} from '../server/messa
 import {artifactPathToString} from '../types';
 import {history, getCurrentArtifactPath} from '../router';
 import {Router, Route, Switch} from 'react-router-dom';
-import i18n from '../i18n';
 import FeatureDiagramRouteContainer from './FeatureDiagramRouteContainer';
+import HomePage from './HomePage';
 
 class AppContainer extends React.Component<StateDerivedProps> {
     flushOutgoingMessageQueueInterval: number;
@@ -54,7 +54,9 @@ class AppContainer extends React.Component<StateDerivedProps> {
                     <ShortcutContainer/>
                     <Switch>
                         <Route path="/:project/:artifact" component={FeatureDiagramRouteContainer}/>
-                        <Route component={() => i18n.getFunction('noCollaborativeSessions')(this.props.onShowOverlay)}/>
+                        <Route component={() => <HomePage
+                            artifactPaths={this.props.artifactPaths!}
+                            onShowOverlay={this.props.onShowOverlay!}/>}/>
                     </Switch>
                 </Fabric>
             </Router>
@@ -65,7 +67,8 @@ class AppContainer extends React.Component<StateDerivedProps> {
 export default connect(
     logger.mapStateToProps('AppContainer', (state: State): StateDerivedProps => ({
         settings: state.settings,
-        collaborativeSessions: state.collaborativeSessions
+        collaborativeSessions: state.collaborativeSessions,
+        artifactPaths: state.artifactPaths
     })),
     (dispatch): StateDerivedProps => ({
         handleMessage: message => dispatch(actions.server.receive(message)),

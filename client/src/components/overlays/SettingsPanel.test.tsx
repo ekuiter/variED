@@ -97,4 +97,12 @@ describe('SettingsPanel', () => {
         expect(settingsPanel(FeatureDiagramLayoutType.horizontalTree).find(Panel)
             .contains(i18n.t('overlays.settingsPanel.headings.horizontalTree'))).toBe(true);
     });
+
+    it('dismisses from the close button or light-dismiss overlay', () => {
+        mock.mockClear();
+        const panel = settingsPanel(FeatureDiagramLayoutType.verticalTree).find(Panel);
+        expect(panel.prop('onDismiss')).toBe(mock);
+        panel.prop<() => void>('onDismiss')();
+        expect(mock).toHaveBeenCalledTimes(1);
+    });
 });

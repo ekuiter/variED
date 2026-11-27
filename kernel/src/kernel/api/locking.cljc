@@ -79,8 +79,12 @@
   (CO/set-feature-group-type (effect) ID (keyword group-type)))
 (defn operationSetFeatureProperty [ID property value]
   (CO/set-feature-property (effect) ID (keyword property) value))
+(defn operationReorderFeature [ID before-ID]
+  (CO/reorder-feature (effect) ID before-ID))
 (defn operationCreateConstraint [formula]
   (CO/create-constraint (effect) (helpers/formula-decode formula)))
 (defn operationSetConstraint [ID formula]
   (CO/set-constraint (effect) ID (helpers/formula-decode formula)))
+(defn operationReorderConstraint [ID before-ID]
+  (CO/reorder-constraint (effect) ID before-ID))
 (defn operationRemoveConstraint [ID] (CO/remove-constraint (effect) ID))

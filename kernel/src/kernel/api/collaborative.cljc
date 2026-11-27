@@ -277,6 +277,13 @@
     {}
     (CO/set-feature-property @(*context* :combined-effect) ID (keyword property-str) value)))
 
+(defn ^:export operationReorderFeature
+  "Places a feature immediately before a sibling, or last when before-ID is nil."
+  [ID before-ID]
+  (profile
+    {}
+    (CO/reorder-feature @(*context* :combined-effect) ID before-ID)))
+
 (defn ^:export operationCreateConstraint
   "Creates a constraint and initializes it with a given propositional formula."
   [formula]
@@ -290,6 +297,13 @@
   (profile
     {}
     (CO/set-constraint @(*context* :combined-effect) ID (helpers/formula-decode formula))))
+
+(defn ^:export operationReorderConstraint
+  "Places a constraint immediately before another constraint, or last when before-ID is nil."
+  [ID before-ID]
+  (profile
+    {}
+    (CO/reorder-constraint @(*context* :combined-effect) ID before-ID)))
 
 (defn ^:export operationRemoveConstraint
   "Removes a constraint."

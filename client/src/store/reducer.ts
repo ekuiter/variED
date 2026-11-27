@@ -111,7 +111,8 @@ function kernelReducer(state: State, action: AnyAction): State {
         state = getNewState(state, 'collaborativeSessions',
             getNewCollaborativeSessions(state, artifactPath,
                 (collaborativeSession: CollaborativeSession) =>
-                    ({...collaborativeSession, kernelContext, kernelCombinedEffect: kernelFeatureModel})));
+                    ({...collaborativeSession, kernelContext, kernelCombinedEffect: kernelFeatureModel,
+                        analysis: undefined, analysisPending: false})));
         state = updateFeatureModel(state, artifactPath);
         return state;
     }
@@ -122,6 +123,12 @@ function serverSendReducer(state: State, action: AnyAction): State {
     if (action.type === SERVER_SEND_MESSAGE) {
         const message: Message = action.payload;
         switch (message.type) {
+            case MessageType.ANALYZE_FEATURE_MODEL:
+                return getNewState(state, 'collaborativeSessions',
+                    getNewCollaborativeSessions(state, message.artifactPath!,
+                        (collaborativeSession: CollaborativeSession) => ({
+                            ...collaborativeSession, analysisPending: true
+                        })));
             case MessageType.LEAVE_REQUEST:
                 // TODO: we just assume that leaving succeeds here. It would be better to wait for the server's
                 // acknowledgement (and use promises in actions.ts to dispatch this update), see issue #9.
@@ -186,6 +193,20 @@ function serverReceiveReducer(state: State, action: Action): State {
                     getExportFileName(action.payload.format));
                 return state;
 
+            case MessageType.ANALYZE_FEATURE_MODEL:
+                return getNewState(state, 'collaborativeSessions',
+                    getNewCollaborativeSessions(state, action.payload.artifactPath!,
+                        (collaborativeSession: CollaborativeSession) => ({
+                            ...collaborativeSession,
+                            analysis: {
+                                valid: action.payload.valid,
+                                coreFeatures: action.payload.coreFeatures,
+                                deadFeatures: action.payload.deadFeatures,
+                                durationMs: action.payload.durationMs
+                            },
+                            analysisPending: false
+                        })));
+
             case MessageType.INITIALIZE:
                 if (!state.myself)
                     throw new Error('no site ID assigned to self');
@@ -221,7 +242,8 @@ function serverReceiveReducer(state: State, action: Action): State {
                                 enqueueOutgoingMessage({type: MessageType.KERNEL, message: heartbeat}, artifactPath);
                                 deferred(flushOutgoingMessageQueue)();
                             }
-                            return {...collaborativeSession, kernelContext, kernelCombinedEffect};
+                            return {...collaborativeSession, kernelContext, kernelCombinedEffect,
+                                analysis: undefined, analysisPending: false};
                         }));
                 if (isEditingFeatureModel(state))
                     state = updateFeatureModel(state, action.payload.artifactPath!);
@@ -269,6 +291,8 @@ function serverReceiveReducer(state: State, action: Action): State {
                                 ...collaborativeSession,
                                 kernelContext,
                                 kernelCombinedEffect,
+                                analysis: undefined,
+                                analysisPending: false,
                                 voterSiteIDs: undefined,
                                 votes: {},
                                 transitionResolutionOutcome: action.payload.versionID,

@@ -22,6 +22,7 @@ public class Api {
         ADD_ARTIFACT,
         REMOVE_ARTIFACT,
         EXPORT_ARTIFACT,
+        ANALYZE_FEATURE_MODEL,
         COLLABORATOR_JOINED,
         COLLABORATOR_LEFT,
         SET_USER_PROFILE,
@@ -77,6 +78,26 @@ public class Api {
 
         public ExportArtifact(de.ovgu.spldev.varied.Artifact.Path artifactPath) {
             super(TypeEnum.EXPORT_ARTIFACT, artifactPath);
+        }
+    }
+
+    public static class AnalyzeFeatureModel extends Message implements Message.IEncodable, Message.IDecodable {
+        @Expose
+        public Boolean valid;
+        @Expose
+        public String[] coreFeatures;
+        @Expose
+        public String[] deadFeatures;
+        @Expose
+        public Long durationMs;
+
+        public AnalyzeFeatureModel(de.ovgu.spldev.varied.Artifact.Path artifactPath,
+                                   de.ovgu.spldev.varied.analysis.FeatJARAnalyzer.Result result) {
+            super(TypeEnum.ANALYZE_FEATURE_MODEL, artifactPath);
+            valid = result.valid;
+            coreFeatures = result.coreFeatures.toArray(String[]::new);
+            deadFeatures = result.deadFeatures.toArray(String[]::new);
+            durationMs = result.durationMs;
         }
     }
 

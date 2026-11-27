@@ -43,3 +43,23 @@ tasks.register('clean') {
         delete 'build'
     }
 }
+
+tasks.register('kernelDocumentation', Exec) {
+    workingDir 'kernel'
+    commandLine 'bash', 'lein', 'codox'
+    inputs.files fileTree('kernel/src')
+    inputs.file 'kernel/project.clj'
+    outputs.dir 'build/kernel-documentation'
+}
+
+tasks.register('documentation', Sync) {
+    dependsOn 'kernelDocumentation', ':server:javadoc'
+    into layout.buildDirectory.dir('documentation-site')
+    from 'docs'
+    from('build/kernel-documentation') {
+        into 'kernel'
+    }
+    from('server/build/docs/javadoc') {
+        into 'server'
+    }
+}

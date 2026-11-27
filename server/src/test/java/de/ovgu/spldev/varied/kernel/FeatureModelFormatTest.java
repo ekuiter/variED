@@ -14,9 +14,29 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FeatureModelFormatTest {
+    @Test
+    void acceptsKeywordNamesSerializedAsStrings() {
+        assertEquals("and", FeatureModelFormat.keywordName("and"));
+        assertEquals("and", FeatureModelFormat.keywordName(":and"));
+        assertEquals("and", FeatureModelFormat.keywordName(clojure.lang.Keyword.intern("and")));
+    }
+
+    @Test
+    void loadsTheRootOnlyModelUsedForNewArtifacts() throws Exception {
+        URL resource = getClass().getClassLoader().getResource("examples/Empty.xml");
+        IFeatureModel empty = FeatureModelUtils.loadFeatureModel(Paths.get(resource.toURI()));
+
+        assertEquals(1, empty.getNumberOfFeatures());
+        assertEquals(0, empty.getNumberOfConstraints());
+        APersistentMap rawKernelModel = FeatureModelFormat.toKernel(empty);
+        assertDoesNotThrow(() -> Clojure.var("kernel.core.feature-model", "initialize")
+                .invoke(rawKernelModel));
+    }
+
     @Test
     void roundTripsFeatureIdeXmlThroughTheKernelRepresentation() throws Exception {
         URL resource = getClass().getClassLoader().getResource("examples/Car.xml");
@@ -41,6 +61,8 @@ class FeatureModelFormatTest {
 
         String xml = FeatureModelUtils.serializeFeatureModel(roundTripped);
         assertTrue(xml.contains("<featureModel>"));
+        assertTrue(xml.indexOf("name=\"USB\"") < xml.indexOf("name=\"CD\""));
+        assertTrue(xml.indexOf("name=\"Europe\"") < xml.indexOf("name=\"USA\""));
         IFeatureModel reparsed = FeatureModelUtils.loadFeatureModel(xml, "Car.xml");
         assertEquals(roundTripped.getNumberOfFeatures(), reparsed.getNumberOfFeatures());
         assertEquals(roundTripped.getNumberOfConstraints(), reparsed.getNumberOfConstraints());

@@ -40,8 +40,10 @@
    'operationSetFeatureOptional collaborative/operationSetFeatureOptional
    'operationSetFeatureGroupType collaborative/operationSetFeatureGroupType
    'operationSetFeatureProperty collaborative/operationSetFeatureProperty
+   'operationReorderFeature collaborative/operationReorderFeature
    'operationCreateConstraint collaborative/operationCreateConstraint
    'operationSetConstraint collaborative/operationSetConstraint
+   'operationReorderConstraint collaborative/operationReorderConstraint
    'operationRemoveConstraint collaborative/operationRemoveConstraint})
 
 (def locking-api
@@ -68,8 +70,10 @@
    'operationSetFeatureOptional locking/operationSetFeatureOptional
    'operationSetFeatureGroupType locking/operationSetFeatureGroupType
    'operationSetFeatureProperty locking/operationSetFeatureProperty
+   'operationReorderFeature locking/operationReorderFeature
    'operationCreateConstraint locking/operationCreateConstraint
    'operationSetConstraint locking/operationSetConstraint
+   'operationReorderConstraint locking/operationReorderConstraint
    'operationRemoveConstraint locking/operationRemoveConstraint})
 
 (defn- implementation
@@ -125,8 +129,10 @@
 (defn ^:export operationSetFeatureOptional [ID optional?] (call 'operationSetFeatureOptional ID optional?))
 (defn ^:export operationSetFeatureGroupType [ID group-type] (call 'operationSetFeatureGroupType ID group-type))
 (defn ^:export operationSetFeatureProperty [ID property value] (call 'operationSetFeatureProperty ID property value))
+(defn ^:export operationReorderFeature [ID before-ID] (call 'operationReorderFeature ID before-ID))
 (defn ^:export operationCreateConstraint [formula] (call 'operationCreateConstraint formula))
 (defn ^:export operationSetConstraint [ID formula] (call 'operationSetConstraint ID formula))
+(defn ^:export operationReorderConstraint [ID before-ID] (call 'operationReorderConstraint ID before-ID))
 (defn ^:export operationRemoveConstraint [ID] (call 'operationRemoveConstraint ID))
 
 (defn ^:export getContext [] (context/get-context))

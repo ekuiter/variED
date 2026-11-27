@@ -24,7 +24,7 @@ import {initialState, State} from './store/types';
 import {numberofUnflushedOutgoingMessages} from './server/messageQueue';
 import i18n from './i18n';
 import {v4 as uuidv4} from 'uuid';
-import {defaultSettings} from './store/settings';
+import {defaultSettings, migrateSettings} from './store/settings';
 import {getCurrentArtifactPath} from './router';
 
 declare var window: any;
@@ -66,7 +66,7 @@ if (!window.name)
         // ignore the state keys whitelisted below
         // (redux-persist white/blacklist does not work for some reason)
         (inboundState, key) => initialState[key],
-        (outboundState, key) => outboundState,
+        (outboundState, key) => key === 'settings' ? migrateSettings(outboundState as Partial<typeof defaultSettings>) : outboundState,
         {'whitelist': ['overlay', 'overlayProps', 'collaborativeSessions', 'artifactPaths']}
     );
     const persistedReducer = persistReducer<State, Action>({

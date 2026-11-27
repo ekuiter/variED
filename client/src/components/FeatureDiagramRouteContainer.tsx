@@ -3,7 +3,6 @@ import {StateDerivedProps, State} from '../store/types';
 import {getArtifactPathFromLocation} from '../router';
 import {isArtifactPathEqual, RouteProps} from '../types';
 import SplitView from './SplitView';
-import ConstraintsView, {enableConstraintsView} from './constraintsView/ConstraintsView';
 import logger from '../helpers/logger';
 import {getCurrentCollaborativeSession, isFeatureDiagramCollaborativeSession, getCurrentFeatureModel, getCurrentConflictDescriptor} from '../store/selectors';
 import actions from '../store/actions';
@@ -12,6 +11,7 @@ import {connect} from 'react-redux';
 import FeatureDiagramView from './featureDiagramView/FeatureDiagramView';
 import {Spinner, SpinnerSize} from '@fluentui/react';
 import ConflictView from './conflictView/ConflictView';
+import CompanionView from './companionView/CompanionView';
 
 type FeatureDiagramRouteProps = StateDerivedProps & RouteProps;
 
@@ -60,8 +60,22 @@ class FeatureDiagramRoute extends React.Component<FeatureDiagramRouteProps> {
                         : <div style={{display: 'flex'}}>
                             <Spinner size={SpinnerSize.large}/>
                         </div>}
-            renderSecondaryView={() => <ConstraintsView featureModel={this.props.featureModel!}/>}
-            enableSecondaryView={() => enableConstraintsView(this.props.featureModel, this.props.transitionConflictDescriptor)}/>;
+            renderSecondaryView={() => <CompanionView
+                featureModel={this.props.featureModel!}
+                settings={this.props.settings!}
+                onSetSetting={this.props.onSetSetting!}
+                analysis={this.props.analysis}
+                analysisPending={this.props.analysisPending!}
+                onAnalyze={() => this.props.onAnalyzeFeatureModel!({artifactPath: this.props.currentArtifactPath!})}
+                onSetConstraint={this.props.onSetConstraint!}
+                onRemoveConstraint={this.props.onRemoveConstraint!}
+                onReorderConstraint={this.props.onReorderConstraint!}
+                onShowOverlay={this.props.onShowOverlay!}
+                onCollapseFeatures={this.props.onCollapseFeatures!}
+                onExpandFeatures={this.props.onExpandFeatures!}
+                onMoveFeatureSubtree={this.props.onMoveFeatureSubtree!}
+                onReorderFeature={this.props.onReorderFeature!}/>}
+            enableSecondaryView={() => !!this.props.featureModel && !this.props.transitionConflictDescriptor}/>;
     }
 }
 
@@ -89,7 +103,9 @@ export default withRouter(connect(
             selectedFeatureIDs: collaborativeSession.selectedFeatureIDs,
             collaborators: collaborativeSession.collaborators,
             voterSiteIDs: collaborativeSession.voterSiteIDs,
-            votes: collaborativeSession.votes
+            votes: collaborativeSession.votes,
+            analysis: collaborativeSession.analysis,
+            analysisPending: collaborativeSession.analysisPending
         };
     }),
     (dispatch): StateDerivedProps => ({
@@ -100,10 +116,17 @@ export default withRouter(connect(
         onSetSelectMultipleFeatures: payload => dispatch(actions.ui.featureDiagram.feature.setSelectMultiple(payload)),
         onSelectFeature: payload => dispatch(actions.ui.featureDiagram.feature.select(payload)),
         onDeselectFeature: payload => dispatch(actions.ui.featureDiagram.feature.deselect(payload)),
+        onCollapseFeatures: payload => dispatch(actions.ui.featureDiagram.feature.collapse(payload)),
         onExpandFeatures: payload => dispatch(actions.ui.featureDiagram.feature.expand(payload)),
         onDeselectAllFeatures: () => dispatch(actions.ui.featureDiagram.feature.deselectAll()),
         onToggleFeatureGroupType: payload => dispatch<any>(actions.server.featureDiagram.feature.properties.toggleGroup(payload)),
         onToggleFeatureOptional: payload => dispatch<any>(actions.server.featureDiagram.feature.properties.toggleOptional(payload)),
+        onMoveFeatureSubtree: payload => dispatch<any>(actions.server.featureDiagram.feature.moveSubtree(payload)),
+        onReorderFeature: payload => dispatch<any>(actions.server.featureDiagram.feature.reorder(payload)),
+        onSetConstraint: payload => dispatch<any>(actions.server.featureDiagram.constraint.set(payload)),
+        onRemoveConstraint: payload => dispatch<any>(actions.server.featureDiagram.constraint.remove(payload)),
+        onReorderConstraint: payload => dispatch<any>(actions.server.featureDiagram.constraint.reorder(payload)),
+        onAnalyzeFeatureModel: payload => dispatch<any>(actions.server.analyzeFeatureModel(payload)),
         onVote: payload => dispatch<any>(actions.server.featureDiagram.vote(payload)),
         onEndConflictTransition: () => dispatch(actions.ui.endConflictViewTransition())
     })

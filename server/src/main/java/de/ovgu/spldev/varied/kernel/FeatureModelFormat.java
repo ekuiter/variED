@@ -22,10 +22,12 @@ import de.featjar.formula.structure.connective.Or;
 import de.featjar.formula.structure.predicate.Literal;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Converts between FeatJAR's model and the stable map representation used by both kernels. */
 public final class FeatureModelFormat {
@@ -70,13 +72,17 @@ public final class FeatureModelFormat {
             featureMap.put(Kernel.keyword("hidden?"), feature.isHidden());
             featureMap.put(Kernel.keyword("abstract?"), feature.isAbstract());
             featureMap.put(Kernel.keyword("description"), feature.getDescription().orElse(null));
+            int order = parent == null ? 0 : new ArrayList<>(parent.getChildren()).indexOf(tree);
+            featureMap.put(Kernel.keyword("order"), order * 1024);
             featuresMap.put(feature.getIdentifier().toString(), Kernel.toPersistentMap(featureMap));
         });
 
+        AtomicInteger constraintOrder = new AtomicInteger();
         featureModel.getConstraints().forEach(constraint -> {
             HashMap<Object, Object> constraintMap = new HashMap<>();
             constraintMap.put(Kernel.keyword("formula"), toKernelFormula(constraint.getFormula(), featureNameToID));
             constraintMap.put(Kernel.keyword("graveyarded?"), false);
+            constraintMap.put(Kernel.keyword("order"), constraintOrder.getAndIncrement() * 1024);
             constraintsMap.put(constraint.getIdentifier().toString(), Kernel.toPersistentMap(constraintMap));
         });
 
@@ -158,8 +164,13 @@ public final class FeatureModelFormat {
             throw new IllegalStateException("variED feature models must have exactly one root");
         parseFeatures(featureModel, features, childrenCache, roots, null, featuresByKernelID);
 
-        for (Object item : constraints) {
-            IMapEntry entry = (IMapEntry) item;
+        List<IMapEntry> orderedConstraints = new ArrayList<>();
+        for (Object item : constraints)
+            orderedConstraints.add((IMapEntry) item);
+        orderedConstraints.sort(Comparator.<IMapEntry>comparingDouble(
+                entry -> orderOf((APersistentMap) entry.val()))
+                .thenComparing(entry -> entry.key().toString()));
+        for (IMapEntry entry : orderedConstraints) {
             APersistentMap constraint = (APersistentMap) entry.val();
             if (Boolean.TRUE.equals(constraint.get(Kernel.keyword("graveyarded?"))))
                 continue;
@@ -180,7 +191,13 @@ public final class FeatureModelFormat {
             APersistentSet children,
             IFeatureTree parent,
             Map<String, IFeature> featuresByKernelID) {
-        for (Object child : children) {
+        List<Object> orderedChildren = new ArrayList<>();
+        for (Object child : children)
+            orderedChildren.add(child);
+        orderedChildren.sort(Comparator
+                .comparingDouble(child -> orderOf((APersistentMap) featureMaps.get(child)))
+                .thenComparing(Object::toString));
+        for (Object child : orderedChildren) {
             String featureID = (String) child;
             APersistentMap values = (APersistentMap) featureMaps.get(featureID);
             IFeature feature = featureModel.addFeature((String) values.get(Kernel.keyword("name")));
@@ -203,7 +220,7 @@ public final class FeatureModelFormat {
             if (grandchildren != null)
                 parseFeatures(featureModel, featureMaps, childrenCache, grandchildren, tree, featuresByKernelID);
 
-            String groupType = ((Keyword) values.get(Kernel.keyword("group-type"))).getName();
+            String groupType = keywordName(values.get(Kernel.keyword("group-type")));
             if ("and".equals(groupType))
                 tree.mutate().toAndGroup();
             else if ("or".equals(groupType))
@@ -213,6 +230,19 @@ public final class FeatureModelFormat {
             else
                 throw new IllegalArgumentException("unknown group type " + groupType);
         }
+    }
+
+    private static double orderOf(APersistentMap values) {
+        Object order = values.get(Kernel.keyword("order"));
+        return order instanceof Number ? ((Number) order).doubleValue() : Double.POSITIVE_INFINITY;
+    }
+
+    static String keywordName(Object value) {
+        if (value instanceof Keyword)
+            return ((Keyword) value).getName();
+        if (value instanceof String)
+            return ((String) value).startsWith(":") ? ((String) value).substring(1) : (String) value;
+        throw new IllegalArgumentException("expected keyword or string, got " + value);
     }
 
     private static IFormula parseConstraint(Object formula, Map<String, IFeature> featuresByKernelID)
@@ -227,7 +257,7 @@ public final class FeatureModelFormat {
             throw new IllegalArgumentException("invalid kernel constraint formula");
 
         APersistentVector values = (APersistentVector) formula;
-        String operator = ((Keyword) values.get(0)).getName();
+        String operator = keywordName(values.get(0));
         IFormula first = parseConstraint(values.get(1), featuresByKernelID);
         if ("not".equals(operator))
             return new Not(first);

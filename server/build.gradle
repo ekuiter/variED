@@ -21,6 +21,7 @@ dependencies {
     implementation 'com.cognitect:transit-clj:1.2.372'
     implementation 'com.taoensso:tufte:3.1.0'
     implementation 'de.featjar:feature-model'
+    implementation 'de.featjar:formula-analysis-sat4j'
     testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.0.3'
 }
@@ -29,7 +30,6 @@ sourceSets {
     main {
         resources {
             srcDir '../kernel/src'
-            srcDir 'src/main/webapp'
         }
     }
 }
@@ -40,6 +40,20 @@ application {
 
 test {
     useJUnitPlatform()
+}
+
+javadoc {
+    // This Gson helper is vendored source, not part of variED's public API.
+    exclude 'com/google/**'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
+processResources {
+    dependsOn ':client:build'
+    from '../client/build'
+    from('src/main/webapp') {
+        include 'WEB-INF/**'
+    }
 }
 
 idea {

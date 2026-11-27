@@ -84,6 +84,8 @@ const actions = {
             ({type: MessageType.REMOVE_ARTIFACT, artifactPath})),
         exportArtifact: createMessageAction(({artifactPath, format}: {artifactPath: ArtifactPath, format: ServerFormatType}) =>
             ({type: MessageType.EXPORT_ARTIFACT, artifactPath, format})),
+        analyzeFeatureModel: createMessageAction(({artifactPath}: {artifactPath: ArtifactPath}) =>
+            ({type: MessageType.ANALYZE_FEATURE_MODEL, artifactPath})),
         joinRequest: createMessageAction(({artifactPath}: {artifactPath: ArtifactPath}) => ({type: MessageType.JOIN_REQUEST, artifactPath})),
         leaveRequest: createMessageAction(({artifactPath}: {artifactPath: ArtifactPath}) => ({type: MessageType.LEAVE_REQUEST, artifactPath})),
         undo: createMessageAction(() => ({type: MessageType.ERROR})), // TODO
@@ -106,6 +108,9 @@ const actions = {
 
                 moveSubtree: createOperationAction(({featureID, featureParentID}: {featureID: string, featureParentID: string}, kernel) =>
                     kernel.operationMoveFeatureSubtree(featureID, featureParentID)),
+
+                reorder: createOperationAction(({featureID, beforeFeatureID}: {featureID: string, beforeFeatureID?: string}, kernel) =>
+                    kernel.operationReorderFeature(featureID, beforeFeatureID)),
                 
                 setName: createOperationAction(({featureID, name}: {featureID: string, name: string}, kernel) =>
                     kernel.operationSetFeatureProperty(featureID, PropertyType.name, name)),
@@ -158,6 +163,9 @@ const actions = {
 
                 remove: createOperationAction(({constraintID}: {constraintID: string}, kernel) =>
                     kernel.operationRemoveConstraint(constraintID)),
+
+                reorder: createOperationAction(({constraintID, beforeConstraintID}: {constraintID: string, beforeConstraintID?: string}, kernel) =>
+                    kernel.operationReorderConstraint(constraintID, beforeConstraintID)),
             },
 
             vote: createMessageAction(({versionID}: {versionID?: string}) => ({type: MessageType.VOTE, versionID})),

@@ -15,10 +15,11 @@ import {D3Selection, Bbox, OverlayType, isFloatingFeatureOverlay, OverlayProps} 
 import FeatureModel from '../../../modeling/FeatureModel';
 import AbstractTreeNode from './AbstractTreeNode';
 import AbstractTreeLink from './AbstractTreeLink';
-import {OnShowOverlayFunction, OnHideOverlayFunction, OnSetSelectMultipleFeaturesFunction, OnSelectFeatureFunction, OnDeselectFeatureFunction, OnExpandFeaturesFunction, OnDeselectAllFeaturesFunction, OnToggleFeatureGroupTypeFunction, OnToggleFeatureOptionalFunction} from '../../../store/types';
+import {OnShowOverlayFunction, OnHideOverlayFunction, OnSetSelectMultipleFeaturesFunction, OnSelectFeatureFunction, OnDeselectFeatureFunction, OnExpandFeaturesFunction, OnDeselectAllFeaturesFunction, OnToggleFeatureGroupTypeFunction, OnToggleFeatureOptionalFunction, OnMoveFeatureSubtreeFunction, OnReorderFeatureFunction} from '../../../store/types';
 import logger from '../../../helpers/logger';
 import {FeatureNode, NodeCoordinateForAxisFunction} from '../../../modeling/types';
 import constants from '../../../constants';
+import {preconditions} from '../../../modeling/preconditions';
 
 const tag = 'feature diagram';
 
@@ -43,7 +44,9 @@ export interface AbstractTreeLayoutProps {
     onExpandFeatures: OnExpandFeaturesFunction,
     onDeselectAllFeatures: OnDeselectAllFeaturesFunction,
     onToggleFeatureGroupType: OnToggleFeatureGroupTypeFunction,
-    onToggleFeatureOptional: OnToggleFeatureOptionalFunction
+    onToggleFeatureOptional: OnToggleFeatureOptionalFunction,
+    onMoveFeatureSubtree: OnMoveFeatureSubtreeFunction,
+    onReorderFeature: OnReorderFeatureFunction
 };
 
 export default class extends React.Component<AbstractTreeLayoutProps> {
@@ -63,7 +66,9 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
             this.setActiveNode.bind(this),
             this.props.onShowOverlay,
             this.props.onExpandFeatures,
-            this.props.onToggleFeatureGroupType);
+            this.props.onToggleFeatureGroupType,
+            this.moveFeatureSubtree.bind(this),
+            this.reorderFeature.bind(this));
         this.treeLink = new TreeLink(
             props.settings,
             this.getParentCoordinateFn('currentCoordinates'),
@@ -132,6 +137,15 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
                 this.props.onSelectFeature({featureID});
             }
         }
+    }
+
+    moveFeatureSubtree(featureID: string, featureParentID: string): void {
+        if (preconditions.featureDiagram.feature.moveSubtree(featureID, featureParentID, this.props.featureModel))
+            this.props.onMoveFeatureSubtree({featureID, featureParentID});
+    }
+
+    reorderFeature(featureID: string, beforeFeatureID?: string): void {
+        this.props.onReorderFeature({featureID, beforeFeatureID});
     }
 
     updateCoordinates(key: string, nodes: FeatureNode[]): void {

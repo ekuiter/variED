@@ -169,6 +169,29 @@ const commands = {
                 {path: 'views.splitDirection', value: (splitDirection: 'horizontal' | 'vertical') =>
                     splitDirection === 'horizontal' ? 'vertical' : 'horizontal'})
         }),
+        companionView: (settings: Settings, onSetSetting: OnSetSettingFunction) => ({
+            key: 'companionView',
+            text: 'Companion view',
+            iconProps: {iconName: 'ViewList'},
+            subMenuProps: {
+                items: ([
+                    ['constraints', 'Constraints'],
+                    ['outline', 'Outline'],
+                    ['analysis', 'Analysis'],
+                    ['quality', 'Quality']
+                ] as const).map(([key, text]) => ({
+                    key,
+                    text,
+                    canCheck: true,
+                    isChecked: settings.views.activeCompanionView === key,
+                    onClick: () => {
+                        onSetSetting({path: 'views.activeCompanionView', value: key});
+                        if (settings.views.splitAt >= 0.99)
+                            onSetSetting({path: 'views.splitAt', value: defaultSettings.views.splitAt});
+                    }
+                }))
+            }
+        }),
         feature: {
             newMenu: (featureID: string, featureModel: FeatureModel, onCreateFeatureBelow: OnCreateFeatureBelowFunction,
                 onCreateFeatureAbove: OnCreateFeatureAboveFunction, onClick: () => void, iconOnly = false) => ({

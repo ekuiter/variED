@@ -44,10 +44,9 @@
   Further, these preconditions help guaranteeing basic consistency properties like the
   single-root rule ([[remove-feature]]) and are simple to check and implement.
 
-  **TODO**: We currently do not consider the order of feature siblings or constraints.
-  This means it is impossible to reorder feature siblings or constraints, or to create
-  sibling features. We could introduce a reordering operation that treats concurrent
-  writes to the same group of children as conflicts."
+  Reordering normalizes the sparse order values of a complete sibling group. In the
+  collaborative kernel this intentionally makes concurrent writes to the same group
+  conflict; the locking kernel simply applies them in server order."
   (:require [clojure.string :as string]
             [kernel.i18n :as i18n]
             [kernel.core.vector-clock :as VC]
@@ -321,9 +320,39 @@
        (i18n/t [:compound-operation :set-feature-property] (FM/get-feature-property FM ID :name) (name property) value)
        (PO/update-feature ID property (FM/get-feature-property FM ID property) value))))
 
+(def ^:private order-spacing 1024)
+
+(defn- ordered-IDs [IDs get-order]
+  (sort-by (fn [ID]
+             (let [order (get-order ID)]
+               [(if (number? order) 0 1) (or order 0) (str ID)]))
+           IDs))
+
+(defn- insert-before [IDs ID before-ID]
+  (let [IDs (vec (remove #{ID} IDs))
+        index (if before-ID
+                (or (first (keep-indexed #(when (= %2 before-ID) %1) IDs)) (count IDs))
+                (count IDs))]
+    (concat (subvec IDs 0 index) [ID] (subvec IDs index))))
+
+(defn reorder-feature
+  "Places a feature immediately before a sibling, or last when before-ID is nil.
+  The whole sibling group receives normalized sparse ranks so reordering also works
+  for imported models that do not yet contain explicit order values."
+  [FM ID before-ID]
+  (let [parent-ID (FM/get-feature-parent-ID FM ID)
+        siblings (FM/get-feature-children-IDs FM parent-ID)
+        get-order #(FM/get-feature-property FM % :order)
+        final-IDs (insert-before (ordered-IDs siblings get-order) ID before-ID)]
+    (apply make-PO-sequence
+      (concat [(PO/icon "Sort")
+               (PO/description "Reorder " (FM/get-feature-property FM ID :name))]
+              (map-indexed #(PO/update-feature %2 :order (get-order %2) (* %1 order-spacing))
+                           final-IDs)))))
+
 (defn create-constraint
   "Creates a constraint and initializes it with a given propositional formula."
-  [_FM formula]
+  [FM formula]
   (log "CO create-constraint" formula)
   (p ::create-constraint
      (let [PO-create-constraint (PO/create-constraint)
@@ -344,6 +373,18 @@
        (PO/icon "Edit")
        (i18n/t [:compound-operation :set-constraint] (FM/get-constraint-formula FM ID) formula)
        (PO/update-constraint ID :formula (FM/get-constraint-formula FM ID) formula))))
+
+(defn reorder-constraint
+  "Places a constraint immediately before another constraint, or last when before-ID is nil."
+  [FM ID before-ID]
+  (let [visible-IDs (remove #(FM/get-constraint-graveyarded? FM %)
+                            (keys (:constraints FM)))
+        get-order #(FM/get-constraint-property FM % :order)
+        final-IDs (insert-before (ordered-IDs visible-IDs get-order) ID before-ID)]
+    (apply make-PO-sequence
+      (concat [(PO/icon "Sort") (PO/description "Reorder constraint")]
+              (map-indexed #(PO/update-constraint %2 :order (get-order %2) (* %1 order-spacing))
+                           final-IDs)))))
 
 (defn remove-constraint
   "Removes a constraint."

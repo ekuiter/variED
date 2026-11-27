@@ -2,7 +2,7 @@ import {select} from 'd3-selection';
 import {defaultSettings} from '../../../store/settings';
 import {OverlayType} from '../../../types';
 import {FeatureNode} from '../../../modeling/types';
-import AbstractTreeNode from './AbstractTreeNode';
+import AbstractTreeNode, {isValidFeatureDropTarget} from './AbstractTreeNode';
 
 class TestTreeNode extends AbstractTreeNode {
     x = () => 0;
@@ -21,6 +21,7 @@ describe('AbstractTreeNode', () => {
             showOverlay = jest.fn(),
             expandFeatures = jest.fn(),
             toggleGroupType = jest.fn(),
+            moveFeatureSubtree = jest.fn(),
             treeNode = new TestTreeNode(
                 defaultSettings,
                 false,
@@ -28,7 +29,9 @@ describe('AbstractTreeNode', () => {
                 setActiveNode,
                 showOverlay,
                 expandFeatures,
-                toggleGroupType),
+                toggleGroupType,
+                moveFeatureSubtree,
+                jest.fn()),
             feature: any = {
                 ID: 'feature-id',
                 name: 'Feature',
@@ -68,5 +71,162 @@ describe('AbstractTreeNode', () => {
             overlay: OverlayType.featurePanel,
             overlayProps: {featureID: feature.ID}
         });
+    });
+
+    it('accepts only different non-descendant drop targets', () => {
+        const makeNode = (ID: string, parent?: FeatureNode): FeatureNode => {
+            const node = {parent} as unknown as FeatureNode,
+                feature: any = {
+                    ID,
+                    node,
+                    getFeatureIDsBelow: () => ID === 'parent' ? ['parent', 'child'] : [ID]
+                };
+            node.feature = () => feature;
+            return node;
+        };
+        const parent = makeNode('parent'),
+            child = makeNode('child', parent),
+            other = makeNode('other');
+
+        expect(isValidFeatureDropTarget(child, parent)).toBe(false);
+        expect(isValidFeatureDropTarget(parent, child)).toBe(false);
+        expect(isValidFeatureDropTarget(child, child)).toBe(false);
+        expect(isValidFeatureDropTarget(child, other)).toBe(true);
+    });
+
+    it('snaps a drop to a nearby valid feature when SVG hit testing misses it', () => {
+        const makeNode = (ID: string): FeatureNode => {
+                const node = {} as FeatureNode,
+                    feature: any = {ID, node, getFeatureIDsBelow: () => [ID]};
+                node.feature = () => feature;
+                return node;
+            },
+            source = makeNode('source'),
+            target = makeNode('target'),
+            treeNode = new TestTreeNode(
+                defaultSettings, false, false, jest.fn(), jest.fn(), jest.fn(), jest.fn(),
+                jest.fn(), jest.fn()),
+            svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg')),
+            groups = svg.selectAll<SVGGElement, FeatureNode>('g.node')
+                .data([source, target]).enter().append('g').attr('class', 'node').nodes();
+        Object.defineProperty(document, 'elementsFromPoint', {configurable: true, value: () => []});
+        Object.defineProperty(groups[1], 'getBoundingClientRect', {
+            configurable: true,
+            value: () => ({left: 50, right: 90, top: 50, bottom: 80, width: 40, height: 30})
+        });
+
+        expect(treeNode.findDropTarget(groups[0], source,
+            new MouseEvent('mousemove', {clientX: 46, clientY: 65}))).toBe(groups[1]);
+        expect(treeNode.findDropTarget(groups[0], source,
+            new MouseEvent('mousemove', {clientX: 5, clientY: 5}))).toBeUndefined();
+    });
+
+    it('moves a dragged feature below its drop target', () => {
+        Object.defineProperty(SVGElement.prototype, 'getBBox', {
+            configurable: true,
+            value: () => ({x: 0, y: 0, width: 40, height: 16})
+        });
+        const makeNode = (ID: string): FeatureNode => {
+                const node = {parent: undefined} as unknown as FeatureNode,
+                    feature: any = {
+                        ID,
+                        name: ID,
+                        isAbstract: false,
+                        isHidden: false,
+                        isCollapsed: false,
+                        node,
+                        getNumberOfFeaturesBelow: () => 0,
+                        getFeatureIDsBelow: () => [ID],
+                        getPropertyString: () => 'no'
+                    };
+                node.feature = () => feature;
+                return node;
+            },
+            source = makeNode('source'),
+            target = makeNode('target'),
+            moveFeatureSubtree = jest.fn(),
+            treeNode = new TestTreeNode(
+                defaultSettings, false, false, jest.fn(), jest.fn(), jest.fn(), jest.fn(),
+                moveFeatureSubtree, jest.fn());
+        source.parent = makeNode('source-parent');
+        target.parent = makeNode('target-parent');
+        treeNode.treeLink = {
+            collapseAnchor: () => ({x: 0, y: 0}),
+            drawGroup: jest.fn()
+        };
+
+        const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+        svg.append('g').attr('class', 'linksInFront');
+        treeNode.enter(svg.selectAll('.node').data([source, target]).enter());
+        const handles = svg.selectAll<SVGGElement, FeatureNode>('g.rectAndText').nodes();
+        Object.defineProperty(document, 'elementsFromPoint', {
+            configurable: true,
+            value: () => [handles[1]]
+        });
+
+        handles[0].dispatchEvent(new MouseEvent('mousedown', {
+            bubbles: true, button: 0, clientX: 0, clientY: 0, view: window
+        }));
+        window.dispatchEvent(new MouseEvent('mousemove', {
+            bubbles: true, buttons: 1, clientX: 20, clientY: 0, view: window
+        }));
+        expect(svg.selectAll('path.dropPreview').size()).toBe(1);
+        expect(svg.select<SVGGElement>('g.node.dropTarget').datum()).toBe(target);
+        window.dispatchEvent(new MouseEvent('mouseup', {
+            bubbles: true, button: 0, clientX: 20, clientY: 0, view: window
+        }));
+
+        expect(moveFeatureSubtree).toHaveBeenCalledWith('source', 'target');
+        expect(svg.selectAll('path.dropPreview').size()).toBe(0);
+    });
+
+    it('reorders a dragged feature when the drop target is a sibling', () => {
+        Object.defineProperty(SVGElement.prototype, 'getBBox', {
+            configurable: true,
+            value: () => ({x: 0, y: 0, width: 40, height: 16})
+        });
+        const makeNode = (ID: string): FeatureNode => {
+                const node = {} as FeatureNode,
+                    feature: any = {
+                        ID, name: ID, isAbstract: false, isHidden: false, isCollapsed: false,
+                        node, getNumberOfFeaturesBelow: () => 0,
+                        getFeatureIDsBelow: () => [ID], getPropertyString: () => 'no'
+                    };
+                node.feature = () => feature;
+                return node;
+            },
+            parent = makeNode('parent'),
+            source = makeNode('source'),
+            target = makeNode('target'),
+            reorderFeature = jest.fn(),
+            treeNode = new TestTreeNode(
+                defaultSettings, false, false, jest.fn(), jest.fn(), jest.fn(), jest.fn(),
+                jest.fn(), reorderFeature);
+        source.parent = target.parent = parent;
+        parent.actualChildren = [source, target];
+        treeNode.treeLink = {collapseAnchor: () => ({x: 0, y: 0}), drawGroup: jest.fn()};
+
+        const svg = select(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+        svg.append('g').attr('class', 'linksInFront');
+        treeNode.enter(svg.selectAll('.node').data([source, target]).enter());
+        const handles = svg.selectAll<SVGGElement, FeatureNode>('g.rectAndText').nodes();
+        Object.defineProperty(document, 'elementsFromPoint', {
+            configurable: true,
+            value: () => [handles[1]]
+        });
+
+        handles[0].dispatchEvent(new MouseEvent('mousedown', {
+            bubbles: true, button: 0, clientX: 0, clientY: 0, view: window
+        }));
+        window.dispatchEvent(new MouseEvent('mousemove', {
+            bubbles: true, buttons: 1, clientX: 20, clientY: 20, view: window
+        }));
+        expect(svg.select<SVGGElement>('g.node.reorderDropTarget').datum()).toBe(target);
+        window.dispatchEvent(new MouseEvent('mouseup', {
+            bubbles: true, button: 0, clientX: 20, clientY: 20, view: window
+        }));
+
+        expect(reorderFeature).toHaveBeenCalledWith('source', undefined);
+        expect(svg.selectAll('path.dropPreview').size()).toBe(0);
     });
 });

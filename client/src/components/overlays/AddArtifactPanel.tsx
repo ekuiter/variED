@@ -92,7 +92,7 @@ export default class extends React.Component<AddArtifactPanelProps, AddArtifactP
             <Panel
                 type={PanelType.smallFixedFar}
                 isOpen={isOpen}
-                onDismissed={onDismissed}
+                onDismiss={onDismissed}
                 isLightDismiss={true}
                 layerProps={{onLayerDidMount: this.onLayerDidMount}}
                 headerText={i18n.t('overlays.addArtifactPanel.title')}

@@ -1,5 +1,5 @@
 import reducer from './reducer';
-import actions from './actions';
+import actions, {SERVER_SEND_MESSAGE} from './actions';
 import {FeatureDiagramLayoutType, OverlayType, MessageType} from '../types';
 import {defaultSettings} from './settings';
 import {validFeatureModel} from '../fixtures';
@@ -26,7 +26,8 @@ describe('reducer', () => {
                     kernelCombinedEffect: kernelFeatureModel,
                     kernelContext: {}, // assume no kernel in the unit tests
                     voterSiteIDs: undefined,
-                    votes: {}
+                    votes: {},
+                    analysisPending: false
                 }]
             });
 
@@ -284,6 +285,31 @@ describe('reducer', () => {
             expect(logger.warnTagged).not.toBeCalled();
             expect(reducer(undefined, actions.server.receive({type: MessageType.ERROR,error: 'some error'}))).toBe(initialState);
             expect(logger.warnTagged).toBeCalled();
+        });
+
+        it('tracks FeatJAR analysis requests and results', () => {
+            let state = reducer(kernelFeatureModelState(), {
+                type: SERVER_SEND_MESSAGE,
+                payload: {type: MessageType.ANALYZE_FEATURE_MODEL, artifactPath}
+            } as any);
+            expect((state.collaborativeSessions[0] as FeatureDiagramCollaborativeSession).analysisPending).toBe(true);
+
+            state = reducer(state, actions.server.receive({
+                type: MessageType.ANALYZE_FEATURE_MODEL,
+                artifactPath,
+                valid: true,
+                coreFeatures: ['FeatureIDE'],
+                deadFeatures: [],
+                durationMs: 7
+            }));
+            const session = state.collaborativeSessions[0] as FeatureDiagramCollaborativeSession;
+            expect(session.analysisPending).toBe(false);
+            expect(session.analysis).toEqual({
+                valid: true,
+                coreFeatures: ['FeatureIDE'],
+                deadFeatures: [],
+                durationMs: 7
+            });
         });
     
         // TODO: track current users not only in the kernel
