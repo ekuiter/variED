@@ -344,3 +344,12 @@ threshold. The current threshold is deliberately fixed at 200 features.
 Treat replacement of CRA 5 and any React 19/Router 7/Redux 5 migration as a
 separate toolchain project rather than part of the compatibility-focused revival.
 
+## Demo deployment
+
+The repository now includes a multi-stage Java 21 `Dockerfile`, a minimal Docker
+build context, and a Render Blueprint for a free public demonstration. The
+runtime image contains only the installed Jetty distribution, runs without root,
+uses a heap cap suitable for the 512 MB demo instance, and explicitly selects the
+original collaborative kernel. Render's free service can sleep and restart, so
+the deployment is intentionally a demonstration rather than durable hosting.
+

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: varied-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: VARIED_KERNEL
+        value: collaborative
+      - key: JAVA_OPTS
+        value: -Xms32m -Xmx320m -XX:+UseSerialGC

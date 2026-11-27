@@ -4,6 +4,9 @@ variED (the *vari*ability *ed*itor) is a software for viewing, editing and
 analyzing feature models. It is backed by
 [FeatJAR](https://github.com/FeatureIDE/FeatJAR).
 
+**Try variED:** [live collaborative demo](https://varied.onrender.com/) ·
+[documentation](https://ekuiter.github.io/variED/)
+
 ![variED running on desktop device](https://s3.eu-central-1.amazonaws.com/de.ovgu.spldev.varied/varied.png)
 
 **What?** variED (the **vari**ability **ed**itor) is a research prototype for viewing, editing and analyzing feature models that supports real-time collaboration.
@@ -42,9 +45,9 @@ repository's build scripts.
 - To deploy variED, unpack `build/server.zip` or `build/server.tar` and run the
   included `bin/server` launcher. Set `PORT` to change the HTTP/WebSocket port
   and `VARIED_KERNEL` to choose the kernel. The server is a standalone Jetty
-  application; this project no longer builds or deploys a Tomcat WAR. See
-  [DEPLOYMENT.md](DEPLOYMENT.md) for shared-hosting, tunnel, free-tier, and
-  production-readiness guidance.
+  application; this project no longer builds or deploys a Tomcat WAR. The
+  checked-in `render.yaml` Blueprint provides a free demonstration deployment
+  using the original collaborative kernel.
 - `npm start` inside `client` runs the development client on
   `http://localhost:3000`; run the server separately for its WebSocket API.
 - The default kernel is `locking`. Set `VARIED_KERNEL=collaborative` (or the Java

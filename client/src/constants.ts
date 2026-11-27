@@ -31,6 +31,8 @@ const constants = {
     overlays: {
         aboutPanel: {
             githubUri: 'https://github.com/ekuiter/variED',
+            readmeUri: 'https://github.com/ekuiter/variED#readme',
+            documentationUri: 'https://ekuiter.github.io/variED/',
             feedbackUri: 'https://goo.gl/forms/uUJmj68FYir9vEI13',
             licenseUri: 'https://github.com/ekuiter/variED/blob/master/LICENSE.txt',
             researchGroupUri: 'http://www.dbse.ovgu.de/',

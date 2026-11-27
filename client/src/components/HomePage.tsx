@@ -3,6 +3,7 @@ import {Icon, Link, PrimaryButton} from '@fluentui/react';
 import {ArtifactPath, OverlayType} from '../types';
 import {OnShowOverlayFunction} from '../store/types';
 import {redirectToArtifactPath} from '../router';
+import constants from '../constants';
 
 interface Props {
     artifactPaths: ArtifactPath[],
@@ -26,10 +27,20 @@ const HomePage = ({artifactPaths, onShowOverlay}: Props) => (
                 <p className="eyebrow">Feature modeling, in the browser</p>
                 <h1>Welcome to variED</h1>
                 <p>Open, edit, and analyze feature models with a lightweight visual editor.</p>
-                <PrimaryButton
-                    iconProps={{iconName: 'PageAdd'}}
-                    text="Create feature model"
-                    onClick={() => onShowOverlay({overlay: OverlayType.addArtifactPanel, overlayProps: {}})}/>
+                <div className="homePageActions">
+                    <PrimaryButton
+                        iconProps={{iconName: 'PageAdd'}}
+                        text="Create feature model"
+                        onClick={() => onShowOverlay({overlay: OverlayType.addArtifactPanel, overlayProps: {}})}/>
+                    <nav className="homePageResources" aria-label="Project resources">
+                        <Link href={constants.overlays.aboutPanel.documentationUri} target="_blank">
+                            Documentation
+                        </Link>
+                        <Link href={constants.overlays.aboutPanel.readmeUri} target="_blank">
+                            README
+                        </Link>
+                    </nav>
+                </div>
             </div>
         </section>
         <section className="homePageModels" aria-labelledby="feature-models-heading">

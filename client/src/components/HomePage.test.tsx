@@ -1,5 +1,6 @@
 import React from 'react';
 import {shallow} from 'enzyme';
+import {Link} from '@fluentui/react';
 import HomePage, {groupArtifactsByProject, HOME_ARTIFACT_LIMIT} from './HomePage';
 
 describe('HomePage', () => {
@@ -31,5 +32,14 @@ describe('HomePage', () => {
         expect(onShowOverlay).toHaveBeenCalledWith({
             overlay: 'commandPalette', overlayProps: {commandPaletteProject: 'First'}
         });
+    });
+
+    it('links demo visitors to the documentation and README', () => {
+        const wrapper = shallow(<HomePage artifactPaths={[]} onShowOverlay={jest.fn()}/>),
+            links = wrapper.find('.homePageResources').find(Link);
+        expect(links).toHaveLength(2);
+        expect(links.at(0).prop('href')).toBe('https://ekuiter.github.io/variED/');
+        expect(links.at(1).prop('href')).toBe('https://github.com/ekuiter/variED#readme');
+        expect(links.everyWhere(link => link.prop('target') === '_blank')).toBe(true);
     });
 });

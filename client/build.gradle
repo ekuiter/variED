@@ -5,7 +5,6 @@ plugins {
 node {
     download = true
     version = '20.20.2'
-    npmVersion = '10.8.2'
 }
 
 tasks.named('npm_run_build') {

@@ -333,6 +333,27 @@ textarea {
     font-size: 1.15rem;
 }
 
+.homePageActions, .homePageResources {
+    display: flex;
+    align-items: center;
+}
+
+.homePageActions {
+    flex-wrap: wrap;
+    gap: 14px 22px;
+}
+
+.homePageResources {
+    gap: 18px;
+}
+
+.homePageResources a,
+.homePageResources a:visited {
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .eyebrow {
     margin: 0;
     font-size: 0.75rem;
