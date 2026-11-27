@@ -3,10 +3,10 @@ import {DefaultButton, IconButton, MessageBar, MessageBarType, Pivot, PivotItem,
 import FeatureModel from '../../modeling/FeatureModel';
 import {FeatureNode} from '../../modeling/types';
 import {Settings} from '../../store/settings';
-import {FeatureModelAnalysis, OnCollapseFeaturesFunction, OnExpandFeaturesFunction, OnMoveFeatureSubtreeFunction, OnRemoveConstraintFunction, OnReorderConstraintFunction, OnReorderFeatureFunction, OnSetConstraintFunction, OnSetSettingFunction, OnShowOverlayFunction} from '../../store/types';
+import {FeatureModelAnalysis, OnCollapseFeaturesFunction, OnExpandFeaturesFunction, OnHideOverlayFunction, OnMoveFeatureSubtreeFunction, OnRemoveConstraintFunction, OnReorderConstraintFunction, OnReorderFeatureFunction, OnSetConstraintFunction, OnSetSettingFunction, OnShowOverlayFunction} from '../../store/types';
 import ConstraintsView from '../constraintsView/ConstraintsView';
 import {OverlayType} from '../../types';
-import {isValidFeatureDropTarget} from '../featureDiagramView/treeLayout/AbstractTreeNode';
+import {getFeatureReorderDestination, isValidFeatureDropTarget} from '../featureDiagramView/treeLayout/AbstractTreeNode';
 import {revealFeatureInDiagram} from '../featureDiagramView/navigation';
 
 export type CompanionViewKey = 'constraints' | 'outline' | 'analysis' | 'quality';
@@ -22,6 +22,8 @@ interface Props {
     analysisPending: boolean,
     onAnalyze: () => void,
     onShowOverlay: OnShowOverlayFunction,
+    onHideOverlay?: OnHideOverlayFunction,
+    overlay?: OverlayType,
     onCollapseFeatures: OnCollapseFeaturesFunction,
     onExpandFeatures: OnExpandFeaturesFunction,
     onMoveFeatureSubtree: OnMoveFeatureSubtreeFunction,
@@ -33,6 +35,8 @@ type OutlineDrop = {featureID: string, mode: 'inside' | 'before' | 'after'};
 interface OutlineProps {
     featureModel: FeatureModel,
     onShowOverlay?: OnShowOverlayFunction,
+    onHideOverlay?: OnHideOverlayFunction,
+    overlay?: OverlayType,
     onCollapseFeatures?: OnCollapseFeaturesFunction,
     onExpandFeatures?: OnExpandFeaturesFunction,
     onMoveFeatureSubtree?: OnMoveFeatureSubtreeFunction,
@@ -53,12 +57,11 @@ export const OutlineView = (props: OutlineProps) => {
             return;
         }
         event.preventDefault();
-        const siblings = dragged.parent && target.parent &&
-            dragged.parent.feature().ID === target.parent.feature().ID;
-        if (siblings) {
+        if (target.parent) {
             const rect = event.currentTarget.getBoundingClientRect();
-            setDrop({featureID: target.feature().ID,
-                mode: event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'});
+            const edge = Math.min(rect.height / 2, Math.max(8, rect.height * 0.3));
+            setDrop({featureID: target.feature().ID, mode: event.clientY <= rect.top + edge
+                ? 'before' : event.clientY >= rect.bottom - edge ? 'after' : 'inside'});
         } else
             setDrop({featureID: target.feature().ID, mode: 'inside'});
     };
@@ -69,16 +72,25 @@ export const OutlineView = (props: OutlineProps) => {
         if (!dragged || !drop || drop.featureID !== target.feature().ID ||
             !isValidFeatureDropTarget(dragged, target))
             return;
-        if (drop.mode === 'inside')
-            props.onMoveFeatureSubtree?.({featureID: dragged.feature().ID,
-                featureParentID: target.feature().ID});
+        if (drop.mode === 'inside') {
+            if (dragged.parent?.feature().ID === target.feature().ID)
+                props.onReorderFeature?.({featureID: dragged.feature().ID});
+            else
+                props.onMoveFeatureSubtree?.({featureID: dragged.feature().ID,
+                    featureParentID: target.feature().ID});
+        }
         else {
-            const siblings = (target.parent!.actualChildren || target.parent!.children || [])
-                .filter(node => node !== dragged),
-                targetIndex = siblings.indexOf(target),
-                before = drop.mode === 'before' ? target : siblings[targetIndex + 1];
-            props.onReorderFeature?.({featureID: dragged.feature().ID,
-                beforeFeatureID: before?.feature().ID});
+            const siblings = target.parent!.actualChildren || target.parent!.children || [],
+                destination = getFeatureReorderDestination(siblings, dragged, target, drop.mode === 'after');
+            if (dragged.parent?.feature().ID === target.parent!.feature().ID) {
+                if (destination.changed)
+                    props.onReorderFeature?.({featureID: dragged.feature().ID,
+                        beforeFeatureID: destination.beforeFeatureID});
+            } else
+                props.onMoveFeatureSubtree?.({featureID: dragged.feature().ID,
+                    featureParentID: target.parent!.feature().ID,
+                    beforeFeatureID: destination.beforeFeatureID,
+                    atSiblingPosition: true});
         }
         setDraggedFeatureID(undefined);
         setDrop(undefined);
@@ -92,6 +104,8 @@ export const OutlineView = (props: OutlineProps) => {
             <div className={`outline-row${dropClass}`}
                 draggable
                 onDragStart={event => {
+                    if (props.overlay !== undefined)
+                        props.onHideOverlay?.({overlay: props.overlay});
                     setDraggedFeatureID(feature.ID);
                     event.dataTransfer.effectAllowed = 'move';
                     event.dataTransfer.setData('text/plain', feature.ID);
@@ -240,6 +254,8 @@ const CompanionView = (props: Props) => {
                 ? <OutlineView
                     featureModel={props.featureModel}
                     onShowOverlay={props.onShowOverlay}
+                    onHideOverlay={props.onHideOverlay}
+                    overlay={props.overlay}
                     onCollapseFeatures={props.onCollapseFeatures}
                     onExpandFeatures={props.onExpandFeatures}
                     onMoveFeatureSubtree={props.onMoveFeatureSubtree}

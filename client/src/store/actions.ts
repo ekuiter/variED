@@ -106,8 +106,11 @@ const actions = {
                 removeSubtree: createOperationAction(({featureIDs}: {featureIDs: string[]}, kernel) =>
                     kernel.operationCompose(...featureIDs.map(featureID => kernel.operationRemoveFeatureSubtree(featureID)))),
 
-                moveSubtree: createOperationAction(({featureID, featureParentID}: {featureID: string, featureParentID: string}, kernel) =>
-                    kernel.operationMoveFeatureSubtree(featureID, featureParentID)),
+                moveSubtree: createOperationAction(({featureID, featureParentID, beforeFeatureID, atSiblingPosition}:
+                    {featureID: string, featureParentID: string, beforeFeatureID?: string, atSiblingPosition?: boolean}, kernel) =>
+                    atSiblingPosition
+                        ? kernel.operationMoveFeatureSubtree(featureID, featureParentID, beforeFeatureID || null)
+                        : kernel.operationMoveFeatureSubtree(featureID, featureParentID)),
 
                 reorder: createOperationAction(({featureID, beforeFeatureID}: {featureID: string, beforeFeatureID?: string}, kernel) =>
                     kernel.operationReorderFeature(featureID, beforeFeatureID)),

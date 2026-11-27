@@ -42,10 +42,103 @@ function eventPoint(sourceEvent: MouseEvent | TouchEvent | PointerEvent): {clien
     return changedTouches && changedTouches.length ? changedTouches[0] : sourceEvent as MouseEvent;
 }
 
+function featureBox(node: SVGGElement): SVGGraphicsElement {
+    return node.querySelector<SVGGraphicsElement>('g.rectAndText rect') || node;
+}
+
+function featureClientRect(node: SVGGElement): ClientRect | DOMRect {
+    return featureBox(node).getBoundingClientRect();
+}
+
+export type FeatureDropEdge = 'before' | 'after' | 'child';
+
+interface FeatureClientRect {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    width: number;
+    height: number;
+}
+
+function distanceToSegment(point: Point, start: Point, end: Point): number {
+    const dx = end.x - start.x,
+        dy = end.y - start.y,
+        lengthSquared = dx * dx + dy * dy,
+        t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1,
+            ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared)),
+        x = start.x + t * dx,
+        y = start.y + t * dy;
+    return Math.hypot(point.x - x, point.y - y);
+}
+
+export function getFeatureDropEdge(rect: FeatureClientRect, point: Point,
+    siblingsAreHorizontal: boolean): FeatureDropEdge {
+    const inside = point.x >= rect.left && point.x <= rect.right &&
+        point.y >= rect.top && point.y <= rect.bottom;
+    if (siblingsAreHorizontal) {
+        const siblingEdgeSize = Math.min(rect.width / 2, Math.max(12, rect.width * 0.3)),
+            childEdgeSize = Math.min(rect.height / 2, Math.max(6, rect.height * 0.3));
+        if (inside) {
+            if (point.y >= rect.bottom - childEdgeSize)
+                return 'child';
+            if (point.x <= rect.left + siblingEdgeSize)
+                return 'before';
+            if (point.x >= rect.right - siblingEdgeSize)
+                return 'after';
+            return 'child';
+        }
+        const distances: Array<[FeatureDropEdge, number]> = [
+            ['before', distanceToSegment(point, {x: rect.left, y: rect.top}, {x: rect.left, y: rect.bottom})],
+            ['after', distanceToSegment(point, {x: rect.right, y: rect.top}, {x: rect.right, y: rect.bottom})],
+            ['child', distanceToSegment(point, {x: rect.left, y: rect.bottom}, {x: rect.right, y: rect.bottom})]
+        ];
+        return distances.sort((a, b) => a[1] - b[1])[0][0];
+    }
+
+    const siblingEdgeSize = Math.min(rect.height / 2, Math.max(12, rect.height * 0.3)),
+        childEdgeSize = Math.min(rect.width / 2, Math.max(6, rect.width * 0.3));
+    if (inside) {
+        if (point.x >= rect.right - childEdgeSize)
+            return 'child';
+        if (point.y <= rect.top + siblingEdgeSize)
+            return 'before';
+        if (point.y >= rect.bottom - siblingEdgeSize)
+            return 'after';
+        return 'child';
+    }
+    const distances: Array<[FeatureDropEdge, number]> = [
+        ['before', distanceToSegment(point, {x: rect.left, y: rect.top}, {x: rect.right, y: rect.top})],
+        ['after', distanceToSegment(point, {x: rect.left, y: rect.bottom}, {x: rect.right, y: rect.bottom})],
+        ['child', distanceToSegment(point, {x: rect.right, y: rect.top}, {x: rect.right, y: rect.bottom})]
+    ];
+    return distances.sort((a, b) => a[1] - b[1])[0][0];
+}
+
 export function isValidFeatureDropTarget(dragged: FeatureNode, target: FeatureNode): boolean {
-    return dragged !== target &&
-        dragged.parent?.feature().ID !== target.feature().ID &&
-        !dragged.feature().getFeatureIDsBelow().includes(target.feature().ID);
+    const draggedID = dragged.feature().ID;
+    for (let node: FeatureNode | null = target; node; node = node.parent)
+        if (node.feature().ID === draggedID)
+            return false;
+    return true;
+}
+
+export function getFeatureReorderDestination(siblings: FeatureNode[], dragged: FeatureNode,
+    target: FeatureNode, dropAfter: boolean): {changed: boolean, beforeFeatureID?: string} {
+    const originalIDs = siblings.map(node => node.feature().ID),
+        draggedID = dragged.feature().ID,
+        targetID = target.feature().ID,
+        remainingIDs = originalIDs.filter(ID => ID !== draggedID),
+        targetIndex = remainingIDs.indexOf(targetID);
+    if (targetIndex < 0)
+        return {changed: false};
+    const insertionIndex = targetIndex + (dropAfter ? 1 : 0),
+        finalIDs = remainingIDs.slice();
+    finalIDs.splice(insertionIndex, 0, draggedID);
+    return {
+        changed: finalIDs.some((ID, index) => ID !== originalIDs[index]),
+        beforeFeatureID: remainingIDs[insertionIndex]
+    };
 }
 
 function makeText(settings: Settings, selection: D3Selection, isGettingRectInfo: boolean, textStyle: StyleDescriptor): Rect | Rect[] | undefined {
@@ -79,7 +172,9 @@ export default class {
     dragOffsets = new WeakMap<SVGGElement, Point>();
     draggedNode?: FeatureNode;
     draggedElement?: SVGGElement;
+    dragActive = false;
     previewPath?: D3Selection;
+    dropEdge?: FeatureDropEdge;
     dropAfter?: boolean;
     reorderDrop = false;
 
@@ -87,8 +182,10 @@ export default class {
         public setActiveNode: (overlay: OverlayType | 'select', activeNode: FeatureNode) => void,
         public onShowOverlay: OnShowOverlayFunction, public onExpandFeatures: OnExpandFeaturesFunction,
         public onToggleFeatureGroupType: OnToggleFeatureGroupTypeFunction,
-        public onMoveFeatureSubtree: (featureID: string, featureParentID: string) => void,
-        public onReorderFeature: (featureID: string, beforeFeatureID?: string) => void) {}
+        public onMoveFeatureSubtree: (featureID: string, featureParentID: string,
+            beforeFeatureID?: string, atSiblingPosition?: boolean) => void,
+        public onReorderFeature: (featureID: string, beforeFeatureID?: string) => void,
+        public onDragStart: () => void = () => {}) {}
 
     x(_node: FeatureNode): number {
         throw new Error('abstract method not implemented');
@@ -99,6 +196,10 @@ export default class {
     }
 
     getTextStyle(): StyleDescriptor {
+        throw new Error('abstract method not implemented');
+    }
+
+    siblingsAreHorizontal(): boolean {
         throw new Error('abstract method not implemented');
     }
 
@@ -135,8 +236,9 @@ export default class {
                 })
                 .on('pointerup.dragCapture', function(event: PointerEvent) {
                     // Pointer capture gives us a reliable finalizer even when D3 misses mouseup
-                    // after the pointer leaves the SVG or crosses another overlay.
-                    treeNode.finishDrag(this, event);
+                    // after the pointer leaves the SVG or crosses another overlay. Defer it so
+                    // D3's normal mouseup finalizer wins instead of being preempted by pointerup.
+                    window.setTimeout(() => treeNode.finishDrag(this, event), 0);
                 })
                 .on('pointercancel.dragCapture', function(event: PointerEvent) {
                     treeNode.finishDrag(this, event, false);
@@ -149,17 +251,25 @@ export default class {
                         treeNode.dragOffsets.set(this, {x: 0, y: 0});
                         treeNode.draggedNode = event.subject;
                         treeNode.draggedElement = draggedNode;
-                        d3Select(draggedNode).classed('dragging', true);
+                        treeNode.dragActive = false;
                     })
                     .on('drag', function(event: D3DragEvent<SVGGElement, FeatureNode, FeatureNode>, dragged: FeatureNode) {
                         const offset = treeNode.dragOffsets.get(this)!;
                         offset.x += event.dx;
                         offset.y += event.dy;
+                        if (!treeNode.dragActive) {
+                            if (Math.hypot(offset.x, offset.y) < 5)
+                                return;
+                            treeNode.dragActive = true;
+                            treeNode.onDragStart();
+                            d3Select(this.parentElement as unknown as SVGGElement).classed('dragging', true);
+                            treeNode.markInvalidDropTargets(dragged);
+                        }
                         d3Select(this).attr('transform', `translate(${offset.x}, ${offset.y})`);
                         treeNode.setDropTarget(treeNode.findDropTarget(
                             this.parentElement as unknown as SVGGElement, dragged, event.sourceEvent),
                             dragged, event.sourceEvent);
-                        treeNode.updateDropPreview(offset);
+                        treeNode.updateDropPreview(event.sourceEvent);
                     })
                     .on('end', function(event: D3DragEvent<SVGGElement, FeatureNode, FeatureNode>) {
                         treeNode.finishDrag(this, event.sourceEvent);
@@ -236,15 +346,17 @@ export default class {
         SVGGElement | undefined {
         const point = eventPoint(sourceEvent),
             elements = document.elementsFromPoint ? document.elementsFromPoint(point.clientX, point.clientY) : [],
-            directTarget = elements
-            .map(element => element.closest('g.node') as SVGGElement | null)
-            .find(element => {
-                const target = element && d3Select(element).datum() as FeatureNode | undefined;
-                return !!element && element !== draggedElement && !!target &&
-                    isValidFeatureDropTarget(dragged, target);
-            }) || undefined;
-        if (directTarget)
-            return directTarget;
+            directTargets = elements
+                .map(element => element.closest('g.node') as SVGGElement | null)
+                .filter((element, index, all): element is SVGGElement =>
+                    !!element && element !== draggedElement && all.indexOf(element) === index);
+        if (directTargets.length) {
+            const directTarget = directTargets[0],
+                target = d3Select(directTarget).datum() as FeatureNode | undefined;
+            // Hovering an invalid node is intentional. Do not let nearest-node snapping
+            // jump the preview to a different feature behind or beside it.
+            return target && isValidFeatureDropTarget(dragged, target) ? directTarget : undefined;
+        }
 
         // SVG hit testing can miss a node by a pixel at different zoom levels. Snap to a
         // nearby valid feature so dropping does not require exact rectangle placement.
@@ -256,7 +368,7 @@ export default class {
                 .filter(element => element !== draggedElement &&
                     isValidFeatureDropTarget(dragged, d3Select(element).datum() as FeatureNode))
                 .map(element => {
-                    const rect = element.getBoundingClientRect(),
+                    const rect = featureClientRect(element),
                         dx = Math.max(rect.left - point.clientX, 0, point.clientX - rect.right),
                         dy = Math.max(rect.top - point.clientY, 0, point.clientY - rect.bottom);
                     return {element, distance: Math.hypot(dx, dy)};
@@ -271,21 +383,21 @@ export default class {
         if (this.dropTarget)
             d3Select(this.dropTarget).classed('dropTarget reorderDropTarget', false);
         this.dropTarget = target;
-        const targetNode = target && d3Select(target).datum() as FeatureNode,
-            draggedParentID = dragged?.parent?.feature().ID,
-            targetParentID = targetNode?.parent?.feature().ID;
-        this.reorderDrop = !!(targetNode && draggedParentID && draggedParentID === targetParentID);
+        const targetNode = target && d3Select(target).datum() as FeatureNode;
+        this.reorderDrop = false;
+        this.dropEdge = undefined;
         this.dropAfter = undefined;
-        if (target) {
-            if (this.reorderDrop && sourceEvent) {
-                const point = eventPoint(sourceEvent),
-                    rect = target.getBoundingClientRect(),
-                    siblingAxisX = Math.abs(this.x(targetNode!) - this.x(dragged!)) >
-                        Math.abs(this.y(targetNode!) - this.y(dragged!));
-                this.dropAfter = siblingAxisX
-                    ? point.clientX >= rect.left + rect.width / 2
-                    : point.clientY >= rect.top + rect.height / 2;
-            }
+        if (target && targetNode && dragged && sourceEvent) {
+            const point = eventPoint(sourceEvent),
+                rect = featureClientRect(target),
+                dropEdge = targetNode.parent
+                    ? getFeatureDropEdge(rect,
+                        {x: point.clientX, y: point.clientY}, this.siblingsAreHorizontal())
+                    : 'child';
+            this.dropEdge = dropEdge;
+            this.reorderDrop = !!targetNode.parent && dropEdge !== 'child';
+            if (this.reorderDrop)
+                this.dropAfter = dropEdge === 'after';
             d3Select(target).classed(this.reorderDrop ? 'reorderDropTarget' : 'dropTarget', true);
         }
     }
@@ -296,11 +408,23 @@ export default class {
         if (!dragged || !draggedElement)
             return;
 
+        if (!this.dragActive) {
+            if ((handle as any).hasPointerCapture &&
+                (handle as any).hasPointerCapture((sourceEvent as PointerEvent).pointerId))
+                (handle as any).releasePointerCapture((sourceEvent as PointerEvent).pointerId);
+            this.draggedNode = undefined;
+            this.draggedElement = undefined;
+            return;
+        }
+
         let targetElement: SVGGElement | undefined;
         if (commit)
             try {
                 targetElement = this.findDropTarget(draggedElement, dragged, sourceEvent);
-                this.setDropTarget(targetElement, dragged, sourceEvent);
+                // The currently displayed green target is authoritative when release-only SVG
+                // hit testing misses. Never erase a valid preview at the moment of dropping.
+                if (targetElement || !this.dropTarget)
+                    this.setDropTarget(targetElement, dragged, sourceEvent);
             } catch (_) {
                 // Cleanup must still happen if browser SVG hit testing returns a stale node.
                 this.setDropTarget(undefined);
@@ -311,53 +435,87 @@ export default class {
             dropAfter = this.dropAfter;
         d3Select(handle).attr('transform', null);
         d3Select(draggedElement).classed('dragging', false);
+        this.markInvalidDropTargets(undefined);
         if ((handle as any).hasPointerCapture && (handle as any).hasPointerCapture((sourceEvent as PointerEvent).pointerId))
             (handle as any).releasePointerCapture((sourceEvent as PointerEvent).pointerId);
         this.setDropTarget(undefined);
         this.clearDropPreview();
         this.draggedNode = undefined;
         this.draggedElement = undefined;
+        this.dragActive = false;
 
         if (commit && target && isValidFeatureDropTarget(dragged, target)) {
             if (reorderDrop) {
-                const siblings = (target.parent!.actualChildren || target.parent!.children || [])
-                    .filter(node => node !== dragged),
-                    targetIndex = siblings.indexOf(target),
-                    before = siblings[targetIndex + (dropAfter ? 1 : 0)];
-                this.onReorderFeature(dragged.feature().ID, before?.feature().ID);
-            } else
+                const siblings = target.parent!.actualChildren || target.parent!.children || [],
+                    destination = getFeatureReorderDestination(siblings, dragged, target, !!dropAfter),
+                    alreadyInTargetGroup = siblings.some(node => node.feature().ID === dragged.feature().ID);
+                if (destination.changed || !alreadyInTargetGroup)
+                    this.onMoveFeatureSubtree(dragged.feature().ID, target.parent!.feature().ID,
+                        destination.beforeFeatureID, true);
+            }
+            else
                 this.onMoveFeatureSubtree(dragged.feature().ID, target.feature().ID);
         }
     }
 
-    updateDropPreview(offset: Point): void {
+    updateDropPreview(_sourceEvent: MouseEvent | TouchEvent | PointerEvent): void {
         if (!this.dropTarget || !this.draggedNode || !this.draggedElement) {
             this.removeDropPreview();
             return;
         }
-        const target = d3Select(this.dropTarget).datum() as FeatureNode,
-            ownerSvg = this.draggedElement.ownerSVGElement;
+        const ownerSvg = this.draggedElement.ownerSVGElement;
         if (!ownerSvg)
             return;
+        const previewLayer = d3Select<SVGGElement, unknown>(ownerSvg).select<SVGGElement>('g.linksInFront'),
+            previewNode = previewLayer.node();
+        if (!previewNode)
+            return;
         if (!this.previewPath)
-            this.previewPath = d3Select(ownerSvg).select('g.linksInFront')
-                .append('path').attr('class', 'dropPreview');
-        if (this.reorderDrop) {
-            const bbox = this.dropTarget.getBBox(),
-                siblingAxisX = Math.abs(this.x(target) - this.x(this.draggedNode)) >
-                    Math.abs(this.y(target) - this.y(this.draggedNode));
-            if (siblingAxisX) {
-                const x = this.x(target) + bbox.x + (this.dropAfter ? bbox.width : 0);
-                this.previewPath.attr('d', `M ${x} ${this.y(target) + bbox.y - 5} ` +
-                    `L ${x} ${this.y(target) + bbox.y + bbox.height + 5}`);
-            } else {
-                const y = this.y(target) + bbox.y + (this.dropAfter ? bbox.height : 0);
-                this.previewPath.attr('d', `M ${this.x(target) + bbox.x - 5} ${y} ` +
-                    `L ${this.x(target) + bbox.x + bbox.width + 5} ${y}`);
+            this.previewPath = previewLayer.append('path').attr('class', 'dropPreview');
+        const toPreviewPoint = (clientX: number, clientY: number): Point => {
+            const matrix = previewNode.getScreenCTM && previewNode.getScreenCTM();
+            if (matrix && ownerSvg.createSVGPoint) {
+                const point = ownerSvg.createSVGPoint();
+                point.x = clientX;
+                point.y = clientY;
+                return point.matrixTransform(matrix.inverse());
             }
-        } else
-            this.previewPath.attr('d', `M ${this.x(target)} ${this.y(target)} ` +
-                `L ${this.x(this.draggedNode) + offset.x} ${this.y(this.draggedNode) + offset.y}`);
+            return {x: clientX, y: clientY};
+        };
+        const rect = featureClientRect(this.dropTarget);
+        if (this.siblingsAreHorizontal()) {
+            if (this.dropEdge === 'before' || this.dropEdge === 'after') {
+                const x = this.dropEdge === 'after' ? rect.right : rect.left,
+                    start = toPreviewPoint(x, rect.top),
+                    end = toPreviewPoint(x, rect.bottom);
+                this.previewPath.attr('d', `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
+            } else {
+                const start = toPreviewPoint(rect.left, rect.bottom),
+                    end = toPreviewPoint(rect.right, rect.bottom);
+                this.previewPath.attr('d', `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
+            }
+        } else {
+            if (this.dropEdge === 'before' || this.dropEdge === 'after') {
+                const y = this.dropEdge === 'after' ? rect.bottom : rect.top,
+                    start = toPreviewPoint(rect.left, y),
+                    end = toPreviewPoint(rect.right, y);
+                this.previewPath.attr('d', `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
+            } else {
+                const start = toPreviewPoint(rect.right, rect.top),
+                    end = toPreviewPoint(rect.right, rect.bottom);
+                this.previewPath.attr('d', `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
+            }
+        }
+    }
+
+    markInvalidDropTargets(dragged?: FeatureNode): void {
+        const ownerSvg = this.draggedElement?.ownerSVGElement;
+        if (!ownerSvg)
+            return;
+        d3Select(ownerSvg).selectAll<SVGGElement, FeatureNode>('g.node')
+            .classed('invalidDropTarget', node => !!dragged &&
+                node.feature().ID !== dragged.feature().ID &&
+                !isValidFeatureDropTarget(dragged, node));
     }
 
     clearDropPreview(): void {

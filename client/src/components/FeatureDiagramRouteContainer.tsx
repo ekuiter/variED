@@ -71,6 +71,8 @@ class FeatureDiagramRoute extends React.Component<FeatureDiagramRouteProps> {
                 onRemoveConstraint={this.props.onRemoveConstraint!}
                 onReorderConstraint={this.props.onReorderConstraint!}
                 onShowOverlay={this.props.onShowOverlay!}
+                onHideOverlay={this.props.onHideOverlay!}
+                overlay={this.props.overlay}
                 onCollapseFeatures={this.props.onCollapseFeatures!}
                 onExpandFeatures={this.props.onExpandFeatures!}
                 onMoveFeatureSubtree={this.props.onMoveFeatureSubtree!}

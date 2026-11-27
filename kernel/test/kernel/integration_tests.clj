@@ -28,6 +28,19 @@
     (is (< (FM/get-constraint-property fm :2 :order)
            (FM/get-constraint-property fm :1 :order)))))
 
+(deftest ordered-move-round-trip
+  (let [fm (example-FM)
+        move-out (CO/move-feature-subtree fm :AHEAD :Eclipse :JDT)
+        moved (CO/_apply fm (CO/make move-out nil nil nil))
+        move-back (CO/move-feature-subtree moved :AHEAD :FeatureIDE :FeatureHouse)
+        restored (CO/_apply moved (CO/make move-back nil nil nil))]
+    (is (= :Eclipse (FM/get-feature-parent-ID moved :AHEAD)))
+    (is (< (FM/get-feature-property moved :AHEAD :order)
+           (FM/get-feature-property moved :JDT :order)))
+    (is (= :FeatureIDE (FM/get-feature-parent-ID restored :AHEAD)))
+    (is (< (FM/get-feature-property restored :AHEAD :order)
+           (FM/get-feature-property restored :FeatureHouse :order)))))
+
 (deftest unique-feature-names
   (testing "new feature placeholders remain readable and locally unique"
     (let [first-op (CO/create-feature-below (example-FM) :FeatureIDE)
@@ -110,8 +123,21 @@
     (testing "move feature tree"
       (initialize-mesh-topology! (example-FM) :A)
       (let [_ (generate! :A #(CO/move-feature-subtree % :AHEAD :Eclipse))
-            FM (combined-effect :A)]
-        (is (= (FM/get-feature-parent-ID FM :AHEAD) :Eclipse))))
+            FM (combined-effect :A)
+            ordered-children (sort-by #(FM/get-feature-property FM % :order)
+                                      (FM/get-feature-children-IDs FM :Eclipse))]
+        (is (= (FM/get-feature-parent-ID FM :AHEAD) :Eclipse))
+        (is (= :AHEAD (last ordered-children)))))
+
+    (testing "move feature tree away and back through history"
+      (initialize-mesh-topology! (example-FM) :A)
+      (generate! :A #(CO/move-feature-subtree % :AHEAD :Eclipse :JDT))
+      (is (= :Eclipse (FM/get-feature-parent-ID (combined-effect :A) :AHEAD)))
+      (generate! :A #(CO/move-feature-subtree % :AHEAD :FeatureIDE :FeatureHouse))
+      (let [FM (combined-effect :A)]
+        (is (= :FeatureIDE (FM/get-feature-parent-ID FM :AHEAD)))
+        (is (< (FM/get-feature-property FM :AHEAD :order)
+               (FM/get-feature-property FM :FeatureHouse :order)))))
 
     (testing "remove feature tree"
       (initialize-mesh-topology! (example-FM) :A)

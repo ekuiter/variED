@@ -3,7 +3,7 @@
 }
 
 .treeLayout .node .rectAndText {
-    cursor: default;
+    cursor: pointer;
     touch-action: none;
 }
 
@@ -12,17 +12,9 @@
     opacity: 0.75;
 }
 
-.treeLayout .node.dropTarget .rectAndText rect {
-    stroke: #107c10;
-    stroke-width: 3px;
-    animation: dropTargetPulse 0.7s ease-in-out infinite alternate;
-}
-
-.treeLayout .node.reorderDropTarget .rectAndText rect {
-    stroke: #107c10;
-    stroke-dasharray: 4 3;
-    stroke-width: 2px;
-    animation: dropTargetPulse 0.7s ease-in-out infinite alternate;
+.treeLayout .node.invalidDropTarget .rectAndText {
+    opacity: 0.35;
+    filter: grayscale(1);
 }
 
 .treeLayout .dropPreview {
@@ -42,11 +34,6 @@
 @keyframes dropPreviewPulse {
     from { opacity: 0.6; stroke-width: 3px; }
     to { opacity: 1; stroke-width: 5px; }
-}
-
-@keyframes dropTargetPulse {
-    from { stroke-opacity: 0.55; }
-    to { stroke-opacity: 1; }
 }
 
 .treeLayout .node.selected .rectAndText rect, .treeLayout .node .rectAndText.active rect {

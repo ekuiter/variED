@@ -27,8 +27,13 @@ export const preconditions = {
                 return !features.some(feature => feature.isRoot);
             },
 
-            moveSubtree: (featureID: string, featureParentID: string, featureModel: FeatureModel): boolean =>
-                !featureModel.getFeature(featureID)!.getFeatureIDsBelow().includes(featureParentID),
+            moveSubtree: (featureID: string, featureParentID: string, featureModel: FeatureModel): boolean => {
+                const feature = featureModel.getNode(featureID);
+                for (let parent = featureModel.getNode(featureParentID); parent; parent = parent.parent || undefined)
+                    if (parent.feature().ID === feature?.feature().ID)
+                        return false;
+                return !!feature;
+            },
 
             setName: (featureID: string, featureModel: FeatureModel, name?: string): boolean =>
                 featureExists(featureID, featureModel) &&

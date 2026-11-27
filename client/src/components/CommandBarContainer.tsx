@@ -52,7 +52,10 @@ const CommandBarContainer = (props: StateDerivedProps & RouteProps) => (
                         commands.featureDiagram.addArtifact(props.onShowOverlay!),
                         ...props.featureModel
                             ? [commands.featureDiagram.share(props.onShowOverlay!),
-                                commands.featureDiagram.export(props.featureDiagramLayout!, props.onShowOverlay!)]
+                                commands.featureDiagram.export(props.featureDiagramLayout!, props.onShowOverlay!),
+                                makeDivider(),
+                                commands.featureDiagram.closeArtifact(
+                                    props.currentArtifactPath!, props.onLeaveRequest!)]
                             : []
                     ]
                 }
@@ -167,6 +170,7 @@ export default withRouter(connect(
         onCollapseFeaturesBelow: payload => dispatch(actions.ui.featureDiagram.feature.collapseBelow(payload)),
         onExpandFeaturesBelow: payload => dispatch(actions.ui.featureDiagram.feature.expandBelow(payload)),
         onShowOverlay: payload => dispatch(actions.ui.overlay.show(payload)),
+        onLeaveRequest: payload => dispatch<any>(actions.server.leaveRequest(payload)),
         onFitToScreen: () => dispatch(actions.ui.featureDiagram.fitToScreen()),
         onUndo: () => dispatch<any>(actions.server.undo({})),
         onRedo: () => dispatch<any>(actions.server.redo({})),

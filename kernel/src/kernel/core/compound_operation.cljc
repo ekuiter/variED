@@ -244,20 +244,43 @@
          (FM/get-feature-parent-ID FM ID)
          :graveyard))))
 
+(def ^:private order-spacing 1024)
+
+(defn- ordered-IDs [IDs get-order]
+  (sort-by (fn [ID]
+             (let [order (get-order ID)]
+               [(if (number? order) 0 1) (or order 0) (str ID)]))
+           IDs))
+
+(defn- insert-before [IDs ID before-ID]
+  (let [IDs (vec (remove #{ID} IDs))
+        index (if before-ID
+                (or (first (keep-indexed #(when (= %2 before-ID) %1) IDs)) (count IDs))
+                (count IDs))]
+    (concat (subvec IDs 0 index) [ID] (subvec IDs index))))
+
 (defn move-feature-subtree
   "Moves an entire feature subtree rooted at a feature below another feature.
   Both must be valid features.
   The targeted feature subtree must not lie below the moved feature subtree."
-  [FM ID parent-ID]
-  (log "CO move-feature-subtree" ID parent-ID)
-  (p ::move-feature-subtree
-     (make-PO-sequence
-       (PO/icon "Move")
-       (i18n/t [:compound-operation :move-feature-subtree] (FM/get-feature-property FM ID :name) (FM/get-feature-property FM parent-ID :name))
-       (PO/update-feature
-         ID :parent-ID
-         (FM/get-feature-parent-ID FM ID)
-         parent-ID))))
+  ([FM ID parent-ID]
+   (move-feature-subtree FM ID parent-ID nil))
+  ([FM ID parent-ID before-ID]
+   (log "CO move-feature-subtree ordered" ID parent-ID before-ID)
+   (p ::move-feature-subtree
+      (let [old-parent-ID (FM/get-feature-parent-ID FM ID)
+            siblings (FM/get-feature-children-IDs FM parent-ID)
+            get-order #(FM/get-feature-property FM % :order)
+            final-IDs (insert-before (ordered-IDs siblings get-order) ID before-ID)]
+        (apply make-PO-sequence
+          (concat [(PO/icon "Move")
+                   (i18n/t [:compound-operation :move-feature-subtree]
+                           (FM/get-feature-property FM ID :name)
+                           (FM/get-feature-property FM parent-ID :name))]
+                  (when (not= old-parent-ID parent-ID)
+                    [(PO/update-feature ID :parent-ID old-parent-ID parent-ID)])
+                  (map-indexed #(PO/update-feature %2 :order (get-order %2) (* %1 order-spacing))
+                               final-IDs)))))))
 
 (defn remove-feature
   "Removes a single feature.
@@ -338,21 +361,6 @@
        (PO/icon "Edit")
        (i18n/t [:compound-operation :set-feature-property] (FM/get-feature-property FM ID :name) (name property) value)
        (PO/update-feature ID property (FM/get-feature-property FM ID property) value))))
-
-(def ^:private order-spacing 1024)
-
-(defn- ordered-IDs [IDs get-order]
-  (sort-by (fn [ID]
-             (let [order (get-order ID)]
-               [(if (number? order) 0 1) (or order 0) (str ID)]))
-           IDs))
-
-(defn- insert-before [IDs ID before-ID]
-  (let [IDs (vec (remove #{ID} IDs))
-        index (if before-ID
-                (or (first (keep-indexed #(when (= %2 before-ID) %1) IDs)) (count IDs))
-                (count IDs))]
-    (concat (subvec IDs 0 index) [ID] (subvec IDs index))))
 
 (defn reorder-feature
   "Places a feature immediately before a sibling, or last when before-ID is nil.

@@ -3,6 +3,13 @@
  * As they may not be updated at runtime, we can just treat these constants as global.
  */
 
+export function webSocketUrl(siteID = 'initialize',
+    server = process.env.REACT_APP_SERVER || window.location.host,
+    pageProtocol = window.location.protocol): string {
+    const protocol = pageProtocol === 'https:' ? 'wss:' : 'ws:';
+    return `${protocol}//${server}/websocket/${siteID}`;
+}
+
 const constants = {
     featureDiagram: {
         minimumInitialZoom: 0.6,
@@ -32,7 +39,7 @@ const constants = {
     },
     server: {
         // WebSocket URI to connect to
-        webSocket: (siteID = 'initialize') => `ws://${process.env.REACT_APP_SERVER || window.location.host}/websocket/${siteID}`
+        webSocket: webSocketUrl
     },
     helpers: {
         withDimensions: {

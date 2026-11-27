@@ -219,6 +219,55 @@ the selected mode to browser clients, so both sides use the same implementation.
   `GearboxTest` into the empty gap between `Radio` and `Gearbox`, observed the tree
   transition, and confirmed the new order after reload. The split handle is 4 px
   on desktop and remains 12 px for coarse/mobile pointers.
+- Main-diagram drop intent now comes from the visible feature rectangle rather
+  than the much larger SVG node group. A gap along the sibling axis reorders;
+  the feature box or its child-facing side reparents the complete subtree.
+  Descendants and the current parent are grayed while dragging, and hovering an
+  invalid descendant suppresses nearest-target snapping instead of moving the
+  preview elsewhere. Preview coordinates are converted from screen space into
+  the transformed preview layer, and the sibling marker is exactly one feature
+  box high (or wide in the horizontal layout). Regression tests cover all of
+  these distinctions. Packaged browser QA rejected a `Gearbox`-to-`Manual`
+  cycle, moved `Gearbox` with both children below `GearboxTest`, observed an
+  animated sibling reorder, verified persistence after reload, and restored the
+  example's original hierarchy and order afterward.
+- Feature moves and cross-parent sibling insertion share the existing
+  `move-feature-subtree` compound operation; no parallel move operation was
+  introduced. Its optional `before-ID` argument atomically changes the parent
+  and normalizes the destination sibling ranks, while the original three-argument
+  form now explicitly appends instead of retaining a rank from the former parent.
+  A kernel regression test covers the append contract.
+- Drag validity now follows the current parent chain rather than cached layout
+  descendants, so moves made earlier in the session cannot leave stale gray
+  targets. The dragged feature itself remains enabled. A five-pixel activation
+  threshold separates clicks from drags, feature boxes use the pointer cursor at
+  rest, and an open feature callout closes only when an actual canvas or Outline
+  drag begins.
+- Final packaged browser QA exercised `GearboxTest → Manual → Car`, verified that
+  the return appends at the original top-level position and survives reload, then
+  moved the feature directly into the sibling position before `Manual` under
+  `Gearbox`. An ordinary click still opened the feature callout without moving
+  the model, while a real drag closed it. The example hierarchy was restored and
+  reload-verified after the checks.
+- Canvas drop intent now uses the layout's fixed orientation instead of guessing
+  it from the dragged and hovered nodes' coordinate delta. Vertical diagrams
+  expose exactly the left, right, and bottom edges; horizontal diagrams expose
+  top, bottom, and right. The animated preview always lies on the edge that will
+  be applied, and feature-box outline highlighting was removed. Regression tests
+  cover both orientations and cross-layer sibling insertion. Packaged browser QA
+  placed `GearboxTest` after, before, and below `Automatic`, then restored and
+  reload-verified the Car model.
+- Sibling feature boxes now expose generous leading/trailing reorder zones (at
+  least 12 px and normally 30% of the box), while their center remains the
+  subtree-parent target. Reorder destinations are derived once from the complete
+  sibling order and unchanged adjacent drops are suppressed, so dropping on the
+  right edge of the immediately previous sibling no longer sends a feature to
+  the end. Only self and descendants are cycle-invalid: the root/current parent,
+  former parents, and unrelated features remain enabled. Dropping onto the
+  current parent explicitly places the feature last beneath it. The Outline uses
+  the same destination rules. Packaged browser QA exercised both feature edges,
+  the previous-sibling no-op, and a root drop, then restored and reload-verified
+  the original example order.
 - Active feature names are unique across both kernels. Rename dialogs retain focus
   and explain duplicates; sequential duplicate operations are rejected by the
   kernel; simultaneous collaborative renames to the same name create a normal
@@ -235,6 +284,19 @@ the selected mode to browser clients, so both sides use the same implementation.
   manual dispatch; generated files are not committed to a `gh-pages` branch. The
   repository Pages source is configured for workflow deployments at
   `https://ekuiter.github.io/variED/`.
+- README deployment and IDE guidance now matches the revived build: obsolete
+  Heroku/AWS buttons and the Tomcat 8.5/Java 8 WAR instructions were removed.
+  Deployment uses the generated standalone Jetty archives with `PORT` and
+  `VARIED_KERNEL`; development uses the checked-in Gradle/Leiningen tooling and
+  current npm/Fluent UI stack rather than Gradle 4.9, Yarn, and Office UI Fabric.
+- HTTPS hosting now works: the client no longer redirects secure pages to HTTP,
+  and it derives `wss://` from an HTTPS origin (`ws://` remains for local HTTP).
+  Permanent URL tests cover both schemes. This is required for managed TLS,
+  reverse proxies, and Cloudflare Tunnel deployments.
+- File now exposes **Close feature model** for the active model. It reuses the
+  existing leave request and returns to Home, keeping menu and command-palette
+  lifecycle behavior identical. A permanent command test covers the dispatched
+  artifact path.
 - Client audit count after focused upgrades: 30 total (9 low, 4 moderate,
   17 high, 0 critical), down from 39 (including 3 critical). Canvg, svg2pdf,
   jsPDF, UUID, and AJV now use maintained versions. The remaining advisories are

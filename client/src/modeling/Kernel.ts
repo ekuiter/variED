@@ -109,8 +109,10 @@ class Kernel {
         return this._callKernel(api => api.operationRemoveFeatureSubtree(ID));
     }
 
-    operationMoveFeatureSubtree(ID: string, parentID: string): KernelData {
-        return this._callKernel(api => api.operationMoveFeatureSubtree(ID, parentID));
+    operationMoveFeatureSubtree(ID: string, parentID: string, beforeID?: string | null): KernelData {
+        return this._callKernel(api => beforeID === undefined
+            ? api.operationMoveFeatureSubtree(ID, parentID)
+            : api.operationMoveFeatureSubtree(ID, parentID, beforeID));
     }
 
     operationRemoveFeature(ID: string): KernelData {

@@ -19,7 +19,6 @@ import {OnShowOverlayFunction, OnHideOverlayFunction, OnSetSelectMultipleFeature
 import logger from '../../../helpers/logger';
 import {FeatureNode, NodeCoordinateForAxisFunction} from '../../../modeling/types';
 import constants from '../../../constants';
-import {preconditions} from '../../../modeling/preconditions';
 import {REVEAL_FEATURE_EVENT} from '../navigation';
 
 const tag = 'feature diagram';
@@ -70,7 +69,8 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
             this.props.onExpandFeatures,
             this.props.onToggleFeatureGroupType,
             this.moveFeatureSubtree.bind(this),
-            this.reorderFeature.bind(this));
+            this.reorderFeature.bind(this),
+            () => this.props.onHideOverlay({overlay: this.props.overlay}));
         this.treeLink = new TreeLink(
             props.settings,
             this.getParentCoordinateFn('currentCoordinates'),
@@ -166,9 +166,14 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
         }
     }
 
-    moveFeatureSubtree(featureID: string, featureParentID: string): void {
-        if (preconditions.featureDiagram.feature.moveSubtree(featureID, featureParentID, this.props.featureModel))
-            this.props.onMoveFeatureSubtree({featureID, featureParentID});
+    moveFeatureSubtree(featureID: string, featureParentID: string,
+        beforeFeatureID?: string, atSiblingPosition?: boolean): void {
+        const currentParentID = this.props.featureModel.getNode(featureID)?.parent?.feature().ID;
+        if (currentParentID === featureParentID)
+            this.props.onReorderFeature({featureID,
+                beforeFeatureID: atSiblingPosition ? beforeFeatureID : undefined});
+        else
+            this.props.onMoveFeatureSubtree({featureID, featureParentID, beforeFeatureID, atSiblingPosition});
     }
 
     reorderFeature(featureID: string, beforeFeatureID?: string): void {

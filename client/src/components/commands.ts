@@ -5,11 +5,11 @@
  */
 
 import i18n from '../i18n';
-import {FeatureDiagramLayoutType, OverlayType, Message, ClientFormatType, ServerFormatType} from '../types';
+import {ArtifactPath, FeatureDiagramLayoutType, OverlayType, Message, ClientFormatType, ServerFormatType} from '../types';
 import {ContextualMenuItemType} from '@fluentui/react';
 import {getShortcutText} from '../shortcuts';
 import {canExport, doExport} from './featureDiagramView/export';
-import {OnShowOverlayFunction, OnCollapseFeaturesFunction, OnExpandFeaturesFunction, OnSetFeatureDiagramLayoutFunction, OnFitToScreenFunction, OnDeselectAllFeaturesFunction, OnCollapseFeaturesBelowFunction, OnExpandFeaturesBelowFunction, OnSetSelectMultipleFeaturesFunction, OnSelectAllFeaturesFunction, OnCollapseAllFeaturesFunction, OnExpandAllFeaturesFunction, OnRemoveFeatureFunction, OnUndoFunction, OnRedoFunction, OnCreateFeatureBelowFunction, OnCreateFeatureAboveFunction, OnRemoveFeatureSubtreeFunction, OnSetFeatureAbstractFunction, OnSetFeatureHiddenFunction, OnSetFeatureOptionalFunction, OnSetFeatureAndFunction, OnSetFeatureOrFunction, OnSetFeatureAlternativeFunction, OnSetSettingFunction} from '../store/types';
+import {OnShowOverlayFunction, OnCollapseFeaturesFunction, OnExpandFeaturesFunction, OnSetFeatureDiagramLayoutFunction, OnFitToScreenFunction, OnDeselectAllFeaturesFunction, OnCollapseFeaturesBelowFunction, OnExpandFeaturesBelowFunction, OnSetSelectMultipleFeaturesFunction, OnSelectAllFeaturesFunction, OnCollapseAllFeaturesFunction, OnExpandAllFeaturesFunction, OnRemoveFeatureFunction, OnUndoFunction, OnRedoFunction, OnCreateFeatureBelowFunction, OnCreateFeatureAboveFunction, OnRemoveFeatureSubtreeFunction, OnSetFeatureAbstractFunction, OnSetFeatureHiddenFunction, OnSetFeatureOptionalFunction, OnSetFeatureAndFunction, OnSetFeatureOrFunction, OnSetFeatureAlternativeFunction, OnSetSettingFunction, OnLeaveRequestFunction} from '../store/types';
 import FeatureModel from '../modeling/FeatureModel';
 import {Feature} from '../modeling/types';
 import {defaultSettings, Settings} from '../store/settings';
@@ -101,6 +101,12 @@ const commands = {
             text: i18n.t('commands.addArtifact'),
             iconProps: {iconName: 'PageAdd'},
             onClick: () => onShowOverlay({overlay: OverlayType.addArtifactPanel, overlayProps: {}})
+        }),
+        closeArtifact: (artifactPath: ArtifactPath, onLeaveRequest: OnLeaveRequestFunction) => ({
+            key: 'closeArtifact',
+            text: i18n.t('commandPalette.leaveRequest'),
+            iconProps: {iconName: 'FolderOpen'},
+            onClick: () => onLeaveRequest({artifactPath})
         }),
         share: (onShowOverlay: OnShowOverlayFunction) => ({
             key: 'share',

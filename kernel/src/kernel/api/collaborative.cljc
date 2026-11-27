@@ -244,10 +244,14 @@
 
 (defn ^:export operationMoveFeatureSubtree
   "Moves an entire feature subtree rooted at a feature below another feature."
-  [ID parent-ID]
-  (profile
-    {}
-    (CO/move-feature-subtree @(*context* :combined-effect) ID parent-ID)))
+  ([ID parent-ID]
+   (profile
+     {}
+     (CO/move-feature-subtree @(*context* :combined-effect) ID parent-ID)))
+  ([ID parent-ID before-ID]
+   (profile
+     {}
+     (CO/move-feature-subtree @(*context* :combined-effect) ID parent-ID before-ID))))
 
 (defn ^:export operationRemoveFeature
   "Removes a single feature."

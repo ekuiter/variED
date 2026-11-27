@@ -56,9 +56,6 @@ if (!window.name)
             e.returnValue = i18n.getFunction('hasUnflushedOutgoingMessages')(numberofUnflushedOutgoingMessages());
     });
 
-    if (window.location.protocol !== 'http:')
-        window.location.protocol = 'http:'; // TODO: hack until we support WSS
-
     initializeIcons('/assets/');
 
     const composeEnhancers = (window as any).__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ || compose;

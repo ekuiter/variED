@@ -18,4 +18,8 @@ export default class extends AbstractTreeNode {
     getTextStyle(): StyleDescriptor {
         return {'text-anchor': 'middle'};
     }
+
+    siblingsAreHorizontal(): boolean {
+        return true;
+    }
 }

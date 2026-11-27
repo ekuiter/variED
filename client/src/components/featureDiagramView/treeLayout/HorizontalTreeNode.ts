@@ -23,4 +23,8 @@ export default class extends AbstractTreeNode {
     getTextStyle(): StyleDescriptor {
         return {'text-anchor': 'start'};
     }
+
+    siblingsAreHorizontal(): boolean {
+        return false;
+    }
 }

@@ -124,7 +124,9 @@
 (defn ^:export operationCreateFeatureBelow [parent-ID] (call 'operationCreateFeatureBelow parent-ID))
 (defn ^:export operationCreateFeatureAbove [& IDs] (apply call 'operationCreateFeatureAbove IDs))
 (defn ^:export operationRemoveFeatureSubtree [ID] (call 'operationRemoveFeatureSubtree ID))
-(defn ^:export operationMoveFeatureSubtree [ID parent-ID] (call 'operationMoveFeatureSubtree ID parent-ID))
+(defn ^:export operationMoveFeatureSubtree
+  ([ID parent-ID] (call 'operationMoveFeatureSubtree ID parent-ID))
+  ([ID parent-ID before-ID] (call 'operationMoveFeatureSubtree ID parent-ID before-ID)))
 (defn ^:export operationRemoveFeature [ID] (call 'operationRemoveFeature ID))
 (defn ^:export operationSetFeatureOptional [ID optional?] (call 'operationSetFeatureOptional ID optional?))
 (defn ^:export operationSetFeatureGroupType [ID group-type] (call 'operationSetFeatureGroupType ID group-type))

@@ -72,7 +72,9 @@
 (defn operationCreateFeatureBelow [parent-ID] (CO/create-feature-below (effect) parent-ID))
 (defn operationCreateFeatureAbove [& IDs] (apply CO/create-feature-above (effect) IDs))
 (defn operationRemoveFeatureSubtree [ID] (CO/remove-feature-subtree (effect) ID))
-(defn operationMoveFeatureSubtree [ID parent-ID] (CO/move-feature-subtree (effect) ID parent-ID))
+(defn operationMoveFeatureSubtree
+  ([ID parent-ID] (CO/move-feature-subtree (effect) ID parent-ID))
+  ([ID parent-ID before-ID] (CO/move-feature-subtree (effect) ID parent-ID before-ID)))
 (defn operationRemoveFeature [ID] (CO/remove-feature (effect) ID))
 (defn operationSetFeatureOptional [ID optional?] (CO/set-feature-optional? (effect) ID optional?))
 (defn operationSetFeatureGroupType [ID group-type]
