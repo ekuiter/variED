@@ -10,7 +10,7 @@ import actions from '../store/actions';
 import {withRouter} from 'react-router';
 import {connect} from 'react-redux';
 import FeatureDiagramView from './featureDiagramView/FeatureDiagramView';
-import {Spinner, SpinnerSize} from 'office-ui-fabric-react/lib/Spinner';
+import {Spinner, SpinnerSize} from '@fluentui/react';
 import ConflictView from './conflictView/ConflictView';
 
 type FeatureDiagramRouteProps = StateDerivedProps & RouteProps;

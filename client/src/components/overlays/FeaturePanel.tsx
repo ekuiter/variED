@@ -3,9 +3,9 @@
  */
 
 import React from 'react';
-import {Panel, PanelType} from 'office-ui-fabric-react/lib/Panel';
+import {Panel, PanelType} from '@fluentui/react';
 import i18n from '../../i18n';
-import {CommandBar, ICommandBarItemProps} from 'office-ui-fabric-react/lib/CommandBar';
+import {CommandBar, ICommandBarItemProps} from '@fluentui/react';
 import commands from '../commands';
 import FeatureComponent, {FeatureComponentProps} from './FeatureComponent';
 import {Feature} from '../../modeling/types';

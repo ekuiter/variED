@@ -1,8 +1,8 @@
 import React from 'react';
-import {Modal} from 'office-ui-fabric-react/lib/Modal';
-import {TextField} from 'office-ui-fabric-react/lib/TextField';
+import {Modal} from '@fluentui/react';
+import {TextField} from '@fluentui/react';
 import i18n from '../i18n';
-import {Icon} from 'office-ui-fabric-react/lib/Icon';
+import {Icon} from '@fluentui/react';
 import fuzzysort from 'fuzzysort';
 
 export type PaletteAction = (...args: string[]) => void;

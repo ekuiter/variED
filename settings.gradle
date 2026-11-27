@@ -1,2 +1,13 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 rootProject.name = 'variED'
 include 'client', 'server', 'kernel'
+
+// FeatJAR does not currently publish versioned artifacts. Keep the exact source
+// revision pinned as a submodule and consume its feature-model build directly.
+includeBuild('featjar/feature-model')

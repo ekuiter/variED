@@ -1,6 +1,6 @@
 import React from 'react';
 import FeatureModel, {Constraint} from '../../modeling/FeatureModel';
-import {DetailsList, IColumn, SelectionMode} from 'office-ui-fabric-react/lib/DetailsList';
+import {DetailsList, IColumn, SelectionMode} from '@fluentui/react';
 import i18n from '../../i18n';
 import ConstraintView from './ConstraintView';
 import {KernelConflictDescriptor} from '../../modeling/types';

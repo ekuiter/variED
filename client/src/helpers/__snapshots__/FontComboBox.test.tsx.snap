@@ -1,14 +1,9 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`FontComboBox renders correctly 1`] = `
-<CustomizedComboBox
+<ComboBox
   allowFreeform={true}
   autoComplete="on"
-  buttonIconProps={
-    Object {
-      "iconName": "ChevronDown",
-    }
-  }
   onChange={[Function]}
   onRenderOption={[Function]}
   options={

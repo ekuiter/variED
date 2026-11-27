@@ -2,9 +2,9 @@ package de.ovgu.spldev.varied.kernel;
 
 import clojure.java.api.Clojure;
 import clojure.lang.*;
-import de.ovgu.featureide.fm.core.base.IFeatureModel;
+import de.featjar.feature.model.IFeatureModel;
 import de.ovgu.spldev.varied.Artifact;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,6 +79,10 @@ public class Kernel {
 
     public Kernel(Artifact.Path artifactPath, IFeatureModel initialFeatureModel) {
         this.artifactPath = artifactPath;
+        String kernelMode = System.getProperty("varied.kernel");
+        if (kernelMode == null || kernelMode.trim().isEmpty())
+            kernelMode = System.getenv().getOrDefault("VARIED_KERNEL", "locking");
+        callKernel("setKernelMode", kernelMode);
         callKernelAtomic("serverInitialize", FeatureModelFormat.toKernel(initialFeatureModel));
     }
 

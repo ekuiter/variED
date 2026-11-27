@@ -3,7 +3,7 @@ package de.ovgu.spldev.varied.messaging;
 import com.google.gson.annotations.Expose;
 import de.ovgu.spldev.varied.Artifact;
 import de.ovgu.spldev.varied.Collaborator;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.util.Collection;
 import java.util.UUID;

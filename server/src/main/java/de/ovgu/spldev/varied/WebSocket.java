@@ -3,11 +3,11 @@ package de.ovgu.spldev.varied;
 import de.ovgu.spldev.varied.messaging.Api;
 import de.ovgu.spldev.varied.messaging.Message;
 import de.ovgu.spldev.varied.messaging.MessageSerializer;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
-import javax.websocket.*;
-import javax.websocket.server.PathParam;
-import javax.websocket.server.ServerEndpoint;
+import jakarta.websocket.*;
+import jakarta.websocket.server.PathParam;
+import jakarta.websocket.server.ServerEndpoint;
 import java.io.EOFException;
 import java.util.UUID;
 
@@ -52,7 +52,8 @@ public class WebSocket {
             // be removed and kernel-GC'ed after a timeout has passed, allowing some offline
             // editing period, and while they are offline, shown as "inactive" in the UI.
             // UPDATE: changed this for the meantime, does not allow offline editing at all
-            CollaboratorManager.getInstance().unregister(siteID);
+            if (siteID != null)
+                CollaboratorManager.getInstance().unregister(siteID);
         }
     }
 
@@ -89,7 +90,8 @@ public class WebSocket {
                 // If this is triggered by the user closing their browser ignore it. Else, close the socket.
                 if (!(root instanceof EOFException)) {
                     Logger.debug("closing WebSocket due to unexpected error");
-                    session.close(new CloseReason(CloseReason.CloseCodes.CLOSED_ABNORMALLY, t.toString()));
+                    if (session != null && session.isOpen())
+                        session.close(new CloseReason(CloseReason.CloseCodes.UNEXPECTED_CONDITION, t.toString()));
                 }
             } catch (Throwable t2) {
                 Logger.error(t2);

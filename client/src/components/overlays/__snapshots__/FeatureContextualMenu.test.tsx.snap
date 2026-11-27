@@ -1,7 +1,7 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`FeatureContextualMenu renders correctly for a selection of features 1`] = `
-<StyledWithResponsiveMode
+<ContextualMenu
   directionalHint={5}
   gapSpace={10}
   hidden={false}
@@ -196,13 +196,13 @@ exports[`FeatureContextualMenu renders correctly for a selection of features 1`]
       },
     ]
   }
-  onDismiss={[Function]}
+  onDismiss={[MockFunction]}
   target="<target element>"
 />
 `;
 
 exports[`FeatureContextualMenu renders correctly for a single feature 1`] = `
-<StyledWithResponsiveMode
+<ContextualMenu
   directionalHint={5}
   gapSpace={5}
   hidden={false}
@@ -446,7 +446,7 @@ exports[`FeatureContextualMenu renders correctly for a single feature 1`] = `
       },
     ]
   }
-  onDismiss={[Function]}
+  onDismiss={[MockFunction]}
   target="<target element>"
 />
 `;

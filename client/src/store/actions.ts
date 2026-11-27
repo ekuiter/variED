@@ -3,9 +3,9 @@
  * They are plain objects describing a state change.
  */
 
-import {createStandardAction, ActionType, action} from 'typesafe-actions';
+import {deprecated, ActionType, action} from 'typesafe-actions';
 import {Message, MessageType, FeatureDiagramLayoutType, OverlayType, OverlayProps, ArtifactPath, ServerFormatType} from '../types';
-import {Dispatch, AnyAction, Action as ReduxAction} from 'redux';
+import type {Dispatch, AnyAction, Action as ReduxAction} from 'redux';
 import {ThunkAction} from 'redux-thunk';
 import {State} from './types';
 import {Feature, PropertyType, GroupType, KernelConstraintFormula} from '../modeling/types';
@@ -13,6 +13,8 @@ import Kernel from '../modeling/Kernel';
 import {enqueueOutgoingMessage, flushOutgoingMessageQueue} from '../server/messageQueue';
 import deferred from '../helpers/deferred';
 import {getCurrentArtifactPath} from '../router';
+
+const {createStandardAction} = deprecated;
 
 export const SERVER_SEND_MESSAGE = 'server/sendMessage';
 export const KERNEL_GENERATE_OPERATION = 'kernel/generateOperation';

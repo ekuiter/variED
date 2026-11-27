@@ -1,210 +1,251 @@
 package de.ovgu.spldev.varied.kernel;
 
-import clojure.lang.*;
-import de.ovgu.featureide.fm.core.base.*;
-import de.ovgu.featureide.fm.core.base.impl.DefaultFeatureModelFactory;
-import de.ovgu.featureide.fm.core.io.UnsupportedModelException;
-import org.prop4j.*;
-import org.w3c.dom.Element;
-import org.w3c.dom.NamedNodeMap;
-import org.w3c.dom.NodeList;
+import clojure.lang.APersistentMap;
+import clojure.lang.APersistentSet;
+import clojure.lang.APersistentVector;
+import clojure.lang.Atom;
+import clojure.lang.IMapEntry;
+import clojure.lang.Keyword;
+import de.featjar.base.data.identifier.Identifiers;
+import de.featjar.feature.model.FeatureModel;
+import de.featjar.feature.model.IFeature;
+import de.featjar.feature.model.IFeatureModel;
+import de.featjar.feature.model.IFeatureTree;
+import de.featjar.feature.model.PseudoFeatureTreeRoot;
+import de.featjar.formula.structure.IExpression;
+import de.featjar.formula.structure.IFormula;
+import de.featjar.formula.structure.connective.And;
+import de.featjar.formula.structure.connective.BiImplies;
+import de.featjar.formula.structure.connective.Implies;
+import de.featjar.formula.structure.connective.Not;
+import de.featjar.formula.structure.connective.Or;
+import de.featjar.formula.structure.predicate.Literal;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
-import static de.ovgu.featureide.fm.core.io.xml.XMLFeatureModelTags.CONJ;
-import static de.ovgu.featureide.fm.core.io.xml.XMLFeatureModelTags.DISJ;
-import static de.ovgu.featureide.fm.core.localization.StringTable.NOT;
+/** Converts between FeatJAR's model and the stable map representation used by both kernels. */
+public final class FeatureModelFormat {
+    private FeatureModelFormat() {
+    }
 
-// adapted from de.ovgu.featureide.fm.core.io.xml.XmlFeatureModelFormat
-public class FeatureModelFormat {
     public static APersistentMap toKernel(IFeatureModel featureModel) {
-        HashMap<Object, Object> featureModelMap = new HashMap<>(),
-                featuresMap = new HashMap<>(),
-                constraintsMap = new HashMap<>();
+        HashMap<Object, Object> featureModelMap = new HashMap<>();
+        HashMap<Object, Object> featuresMap = new HashMap<>();
+        HashMap<Object, Object> constraintsMap = new HashMap<>();
+        Map<String, String> featureNameToID = new HashMap<>();
+
+        featureModel.getFeatures().forEach(feature ->
+                featureNameToID.put(feature.getName().orElseThrow(), feature.getIdentifier().toString()));
 
         featureModel.getFeatures().forEach(feature -> {
-            final List<IFeature> children = FeatureUtils.convertToFeatureList(feature.getStructure().getChildren());
-
-            final HashMap<Object, Object> featureMap = new HashMap<>();
-            if (children.isEmpty() || feature.getStructure().isAnd())
+            IFeatureTree tree = feature.getFeatureTree().orElseThrow();
+            HashMap<Object, Object> featureMap = new HashMap<>();
+            if (tree.getChildren().isEmpty()) {
                 featureMap.put(Kernel.keyword("group-type"), Kernel.keyword("and"));
-            else if (feature.getStructure().isOr())
-                featureMap.put(Kernel.keyword("group-type"), Kernel.keyword("or"));
-            else if (feature.getStructure().isAlternative())
-                featureMap.put(Kernel.keyword("group-type"), Kernel.keyword("alternative"));
-            else
-                throw new RuntimeException("unknown feature type");
+            } else {
+                if (tree.getChildrenGroupIDs().length != 1)
+                    throw new IllegalArgumentException("variED supports one child group per feature");
+                de.featjar.feature.model.FeatureTree.Group group = tree.getChildrenGroup(0).orElseThrow();
+                if (group.isAnd())
+                    featureMap.put(Kernel.keyword("group-type"), Kernel.keyword("and"));
+                else if (group.isOr())
+                    featureMap.put(Kernel.keyword("group-type"), Kernel.keyword("or"));
+                else if (group.isAlternative())
+                    featureMap.put(Kernel.keyword("group-type"), Kernel.keyword("alternative"));
+                else
+                    throw new IllegalArgumentException("variED does not support cardinality groups");
+            }
 
+            IFeatureTree parent = tree.getParent().orElse(null);
             featureMap.put(Kernel.keyword("parent-ID"),
-                    feature.getStructure().getParent() == null ? null : feature.getStructure().getParent().getFeature().getName());
-            featureMap.put(Kernel.keyword("optional?"), !feature.getStructure().isMandatory());
-            featureMap.put(Kernel.keyword("name"), de.ovgu.spldev.varied.util.FeatureUtils.getFeatureName(feature));
-            featureMap.put(Kernel.keyword("hidden?"), feature.getStructure().isHidden());
-            featureMap.put(Kernel.keyword("abstract?"), feature.getStructure().isAbstract());
-            final String description = feature.getProperty().getDescription();
-            if ((description != null) && !description.trim().isEmpty()) {
-                featureMap.put(Kernel.keyword("description"), description.replace("\r", ""));
-            } else
-                featureMap.put(Kernel.keyword("description"), null);
-            featuresMap.put(feature.getName(), Kernel.toPersistentMap(featureMap));
+                    parent == null || parent instanceof PseudoFeatureTreeRoot
+                            ? null
+                            : parent.getFeature().getIdentifier().toString());
+            featureMap.put(Kernel.keyword("optional?"), tree.isOptional());
+            featureMap.put(Kernel.keyword("name"), feature.getName().orElseThrow());
+            featureMap.put(Kernel.keyword("hidden?"), feature.isHidden());
+            featureMap.put(Kernel.keyword("abstract?"), feature.isAbstract());
+            featureMap.put(Kernel.keyword("description"), feature.getDescription().orElse(null));
+            featuresMap.put(feature.getIdentifier().toString(), Kernel.toPersistentMap(featureMap));
         });
 
-        for (final IConstraint constraint : featureModel.getConstraints()) {
+        featureModel.getConstraints().forEach(constraint -> {
             HashMap<Object, Object> constraintMap = new HashMap<>();
-            ArrayList<Object> formulaList = new ArrayList<>();
-            createConstraint(formulaList, constraint.getNode());
-            if (formulaList.size() != 1)
-                throw new RuntimeException("constraint serialization failed");
-            constraintMap.put(Kernel.keyword("formula"), formulaList.get(0));
+            constraintMap.put(Kernel.keyword("formula"), toKernelFormula(constraint.getFormula(), featureNameToID));
             constraintMap.put(Kernel.keyword("graveyarded?"), false);
-            constraintsMap.put(de.ovgu.spldev.varied.util.FeatureUtils.getConstraintID(constraint).toString(),
-                    Kernel.toPersistentMap(constraintMap));
-        }
+            constraintsMap.put(constraint.getIdentifier().toString(), Kernel.toPersistentMap(constraintMap));
+        });
 
         featureModelMap.put(Kernel.keyword("features"), Kernel.toPersistentMap(featuresMap));
         featureModelMap.put(Kernel.keyword("constraints"), Kernel.toPersistentMap(constraintsMap));
         return Kernel.toPersistentMap(featureModelMap);
     }
 
-    private static void createConstraint(ArrayList<Object> formulaList, org.prop4j.Node node) {
-        if (node == null)
-            return;
+    private static Object toKernelFormula(IFormula formula, Map<String, String> featureNameToID) {
+        if (formula instanceof Literal) {
+            Literal literal = (Literal) formula;
+            String featureID = featureNameToID.get(literal.getVariable().getName());
+            if (featureID == null)
+                throw new IllegalArgumentException("constraint references unknown feature "
+                        + literal.getVariable().getName());
+            return literal.isPositive() ? featureID : vector("not", featureID);
+        }
+        if (formula instanceof Not)
+            return vector("not", toKernelFormula(child(formula, 0), featureNameToID));
+        if (formula instanceof Implies)
+            return binary("imp", formula, featureNameToID);
+        if (formula instanceof BiImplies)
+            return binary("eq", formula, featureNameToID);
+        if (formula instanceof And)
+            return associative("conj", formula, featureNameToID);
+        if (formula instanceof Or)
+            return associative("disj", formula, featureNameToID);
+        throw new IllegalArgumentException("unsupported constraint operator " + formula.getClass().getName());
+    }
 
-        final ArrayList<Object> op = new ArrayList<>();
-        if (node instanceof Literal) {
-            final Literal literal = (Literal) node;
-            if (literal.positive)
-                formulaList.add(String.valueOf(literal.var));
-            else {
-                ArrayList<Object> opNot = new ArrayList<>();
-                opNot.add(Kernel.keyword("not"));
-                opNot.add(String.valueOf(literal.var));
-                formulaList.add(Kernel.toPersistentVector(opNot));
-            }
-            return;
-        } else if (node instanceof Or)
-            op.add(Kernel.keyword("disj"));
-        else if (node instanceof Equals)
-            op.add(Kernel.keyword("eq"));
-        else if (node instanceof Implies)
-            op.add(Kernel.keyword("imp"));
-        else if (node instanceof And)
-            op.add(Kernel.keyword("conj"));
-        else if (node instanceof Not)
-            op.add(Kernel.keyword("not"));
-        else
-            throw new RuntimeException("unknown operator " + node.getClass() + " encountered");
+    private static IFormula child(IFormula formula, int index) {
+        return (IFormula) formula.getChildren().get(index);
+    }
 
-        for (final org.prop4j.Node child : node.getChildren())
-            createConstraint(op, child);
+    private static Object binary(String operator, IFormula formula, Map<String, String> featureNameToID) {
+        if (formula.getChildren().size() != 2)
+            throw new IllegalArgumentException(operator + " expects two operands");
+        return vector(operator,
+                toKernelFormula(child(formula, 0), featureNameToID),
+                toKernelFormula(child(formula, 1), featureNameToID));
+    }
 
-        formulaList.add(Kernel.toPersistentVector(op));
+    private static Object associative(String operator, IFormula formula, Map<String, String> featureNameToID) {
+        List<? extends IExpression> children = formula.getChildren();
+        if (children.isEmpty())
+            throw new IllegalArgumentException(operator + " expects at least one operand");
+        Object result = toKernelFormula((IFormula) children.get(0), featureNameToID);
+        for (int i = 1; i < children.size(); i++)
+            result = vector(operator, result, toKernelFormula((IFormula) children.get(i), featureNameToID));
+        return result;
+    }
+
+    private static APersistentVector vector(String operator, Object... operands) {
+        ArrayList<Object> values = new ArrayList<>();
+        values.add(Kernel.keyword(operator));
+        java.util.Collections.addAll(values, operands);
+        return Kernel.toPersistentVector(values);
     }
 
     public static IFeatureModel toFeatureModel(Object kernelContext) {
-        IFeatureModelFactory featureModelFactory = DefaultFeatureModelFactory.getInstance();
-        IFeatureModel featureModel = featureModelFactory.createFeatureModel();
-
-        APersistentMap featuresHashMap, constraintsHashMap, childrenCacheHashMap;
+        APersistentMap features;
+        APersistentMap constraints;
+        APersistentMap childrenCache;
         try {
-            APersistentMap contextHashMap = (APersistentMap) kernelContext;
-            Atom atom = (Atom) contextHashMap.get(Kernel.keyword("combined-effect"));
-            APersistentMap featureModelHashMap = (APersistentMap) atom.deref();
-            featuresHashMap = (APersistentMap) featureModelHashMap.get(Kernel.keyword("features"));
-            constraintsHashMap = (APersistentMap) featureModelHashMap.get(Kernel.keyword("constraints"));
-            childrenCacheHashMap = (APersistentMap) featureModelHashMap.get(Kernel.keyword("children-cache"));
-        } catch (Throwable t) {
-            throw new RuntimeException("feature model not available in kernel context");
+            APersistentMap context = (APersistentMap) kernelContext;
+            Atom combinedEffect = (Atom) context.get(Kernel.keyword("combined-effect"));
+            APersistentMap model = (APersistentMap) combinedEffect.deref();
+            features = (APersistentMap) model.get(Kernel.keyword("features"));
+            constraints = (APersistentMap) model.get(Kernel.keyword("constraints"));
+            childrenCache = (APersistentMap) model.get(Kernel.keyword("children-cache"));
+        } catch (Throwable throwable) {
+            throw new IllegalStateException("feature model not available in kernel context", throwable);
         }
 
-        parseFeatures(featureModelFactory, featureModel, featuresHashMap, childrenCacheHashMap,
-                (APersistentSet) childrenCacheHashMap.get(null), null);
+        FeatureModel featureModel = new FeatureModel(Identifiers.newUUIDIdentifier());
+        Map<String, IFeature> featuresByKernelID = new LinkedHashMap<>();
+        APersistentSet roots = (APersistentSet) childrenCache.get(null);
+        if (roots == null || roots.count() != 1)
+            throw new IllegalStateException("variED feature models must have exactly one root");
+        parseFeatures(featureModel, features, childrenCache, roots, null, featuresByKernelID);
 
-        for (final Object e : constraintsHashMap) {
-            IMapEntry entry = (IMapEntry) e;
-            String constraintID = (String) entry.key();
-            APersistentMap constraintHashMap = (APersistentMap) entry.val();
-            Object formula = constraintHashMap.get(Kernel.keyword("formula"));
-            boolean graveyarded = (boolean) constraintHashMap.get(Kernel.keyword("graveyarded?"));
-
-            if (!graveyarded)
-                try {
-                    featureModel.addConstraint(featureModelFactory.createConstraint(featureModel, parseConstraint(featureModel, formula)));
-                } catch (GraveyardedFeatureException e1) {
-                }
+        for (Object item : constraints) {
+            IMapEntry entry = (IMapEntry) item;
+            APersistentMap constraint = (APersistentMap) entry.val();
+            if (Boolean.TRUE.equals(constraint.get(Kernel.keyword("graveyarded?"))))
+                continue;
+            try {
+                featureModel.addConstraint(parseConstraint(
+                        constraint.get(Kernel.keyword("formula")), featuresByKernelID));
+            } catch (GraveyardedFeatureException ignored) {
+                // Constraints referencing removed features are intentionally omitted from exports.
+            }
         }
-
         return featureModel;
     }
 
-    private static void parseFeatures(IFeatureModelFactory featureModelFactory, IFeatureModel featureModel,
-                                      APersistentMap featuresHashMap, APersistentMap childrenCacheHashMap, APersistentSet children, IFeature parent) {
-        for (final Object child : children) {
+    private static void parseFeatures(
+            FeatureModel featureModel,
+            APersistentMap featureMaps,
+            APersistentMap childrenCache,
+            APersistentSet children,
+            IFeatureTree parent,
+            Map<String, IFeature> featuresByKernelID) {
+        for (Object child : children) {
             String featureID = (String) child;
-            APersistentMap featureHashMap = (APersistentMap) featuresHashMap.get(featureID);
-            if (featureModel.getFeature(featureID) != null)
-                throw new RuntimeException("Duplicate entry for feature: " + featureID);
-
-            final IFeature feature = featureModelFactory.createFeature(featureModel, featureID);
-            String groupType = ((Keyword) featureHashMap.get(Kernel.keyword("group-type"))).getName();
-            if (groupType.equals("and"))
-                feature.getStructure().setAnd();
-            else if (groupType.equals("alternative"))
-                feature.getStructure().setAlternative();
-            else if (groupType.equals("or"))
-                feature.getStructure().setOr();
-            Object isOptional = featureHashMap.get(Kernel.keyword("optional?"));
-            Object isAbstract = featureHashMap.get(Kernel.keyword("abstract?"));
-            Object isHidden = featureHashMap.get(Kernel.keyword("hidden?"));
-            feature.getStructure().setMandatory(isOptional == null || !((boolean) isOptional));
-            feature.getStructure().setAbstract(isAbstract != null && (boolean) isAbstract);
-            feature.getStructure().setHidden(isHidden != null && (boolean) isHidden);
-            String description = (String) featureHashMap.get(Kernel.keyword("description"));
+            APersistentMap values = (APersistentMap) featureMaps.get(featureID);
+            IFeature feature = featureModel.addFeature((String) values.get(Kernel.keyword("name")));
+            featuresByKernelID.put(featureID, feature);
+            feature.mutate().setAbstract(Boolean.TRUE.equals(values.get(Kernel.keyword("abstract?"))));
+            feature.mutate().setHidden(Boolean.TRUE.equals(values.get(Kernel.keyword("hidden?"))));
+            String description = (String) values.get(Kernel.keyword("description"));
             if (description != null && !description.trim().isEmpty())
-                feature.getProperty().setDescription(description.replace("\r", ""));
-            de.ovgu.spldev.varied.util.FeatureUtils.setFeatureName(feature, (String) featureHashMap.get(Kernel.keyword("name")));
+                feature.mutate().setDescription(description.replace("\r", ""));
 
-            featureModel.addFeature(feature);
-            if (parent == null)
-                featureModel.getStructure().setRoot(feature.getStructure());
+            IFeatureTree tree = parent == null
+                    ? featureModel.addFeatureTreeRoot(feature)
+                    : parent.mutate().addFeatureBelow(feature);
+            if (parent == null || !Boolean.TRUE.equals(values.get(Kernel.keyword("optional?"))))
+                tree.mutate().makeMandatory();
             else
-                parent.getStructure().addChild(feature.getStructure());
+                tree.mutate().makeOptional();
 
-            if (childrenCacheHashMap.get(featureID) != null)
-                parseFeatures(featureModelFactory, featureModel, featuresHashMap, childrenCacheHashMap,
-                        (APersistentSet) childrenCacheHashMap.get(featureID), feature);
+            APersistentSet grandchildren = (APersistentSet) childrenCache.get(featureID);
+            if (grandchildren != null)
+                parseFeatures(featureModel, featureMaps, childrenCache, grandchildren, tree, featuresByKernelID);
+
+            String groupType = ((Keyword) values.get(Kernel.keyword("group-type"))).getName();
+            if ("and".equals(groupType))
+                tree.mutate().toAndGroup();
+            else if ("or".equals(groupType))
+                tree.mutate().toOrGroup();
+            else if ("alternative".equals(groupType))
+                tree.mutate().toAlternativeGroup();
+            else
+                throw new IllegalArgumentException("unknown group type " + groupType);
         }
     }
 
-    private static Node parseConstraint(IFeatureModel featureModel, Object formula) throws GraveyardedFeatureException {
+    private static IFormula parseConstraint(Object formula, Map<String, IFeature> featuresByKernelID)
+            throws GraveyardedFeatureException {
         if (formula instanceof String) {
-            final String featureID = (String) formula;
-            if (featureModel.getFeature(featureID) != null)
-                return new Literal(featureID);
-            else
+            IFeature feature = featuresByKernelID.get(formula);
+            if (feature == null)
                 throw new GraveyardedFeatureException();
-        } else if (formula instanceof APersistentVector) {
-            APersistentVector formulaVector = (APersistentVector) formula;
-            String op = ((Keyword) formulaVector.get(0)).getName();
-            Node child1 = parseConstraint(featureModel, formulaVector.get(1));
-            Node child2 = op.equals("not") ? null : parseConstraint(featureModel, formulaVector.get(2));
-            if (op.equals("disj"))
-                return new Or(child1, child2);
-            else if (op.equals("conj"))
-                return new And(child1, child2);
-            else if (op.equals("eq"))
-                return new Equals(child1, child2);
-            else if (op.equals("imp"))
-                return new Implies(child1, child2);
-            else if (op.equals("not"))
-                return new Not(child1);
+            return new Literal(feature.getName().orElseThrow());
         }
-        return null;
+        if (!(formula instanceof APersistentVector))
+            throw new IllegalArgumentException("invalid kernel constraint formula");
+
+        APersistentVector values = (APersistentVector) formula;
+        String operator = ((Keyword) values.get(0)).getName();
+        IFormula first = parseConstraint(values.get(1), featuresByKernelID);
+        if ("not".equals(operator))
+            return new Not(first);
+        IFormula second = parseConstraint(values.get(2), featuresByKernelID);
+        switch (operator) {
+            case "disj":
+                return new Or(first, second);
+            case "conj":
+                return new And(first, second);
+            case "eq":
+                return new BiImplies(first, second);
+            case "imp":
+                return new Implies(first, second);
+            default:
+                throw new IllegalArgumentException("unknown constraint operator " + operator);
+        }
     }
 
-    private static class GraveyardedFeatureException extends Throwable {
+    private static final class GraveyardedFeatureException extends Exception {
     }
 }

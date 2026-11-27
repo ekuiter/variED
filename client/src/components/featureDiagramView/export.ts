@@ -4,7 +4,7 @@
 
 import FeatureModel from '../../modeling/FeatureModel';
 import {saveAs} from 'file-saver';
-import {importSvg2PdfJs, importJspdfYworks, importCanvg} from '../../imports';
+import {importSvg2PdfJs, importJsPdf, importCanvg} from '../../imports';
 import {FeatureDiagramLayoutType, FormatType, FormatOptions, ArtifactPath, ClientFormatType, ServerFormatType} from '../../types';
 import logger from '../../helpers/logger';
 import {getCurrentArtifactPath} from '../../router';
@@ -35,38 +35,44 @@ async function exportSvg(): BlobPromise {
 }
 
 async function exportPng({scale = 1}: FormatOptions): BlobPromise {
-    const canvas = document.createElement('canvas');
-    const canvg = await importCanvg();
-    (canvg as any)(canvas, svgData(scale).string);
+    const {string, width, height} = svgData(scale),
+        canvas = document.createElement('canvas'),
+        context = canvas.getContext('2d')!,
+        {Canvg} = await importCanvg();
+    canvas.width = width;
+    canvas.height = height;
+    await Canvg.fromString(context, string).render();
     return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
 }
 
 async function exportJpg({scale = 1, quality = 0.8}: FormatOptions): BlobPromise {
     const canvas = document.createElement('canvas'),
-        ctx = canvas.getContext('2d')!,
+        context = canvas.getContext('2d')!,
         {string, width, height} = svgData(scale);
-    canvas.setAttribute('width', width.toString());
-    canvas.setAttribute('height', height.toString());
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, width, height);
-    await importCanvg();
-    (ctx as any).drawSvg(string, 0, 0, width, height);
+    canvas.width = width;
+    canvas.height = height;
+    const {Canvg} = await importCanvg();
+    await Canvg.fromString(context, string).render();
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, width, height);
     return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
 }
 
 async function exportPdf({}, fileName: string): BlobPromise {
     const {svg, width, height} = svgData();
-    const [svg2pdf, jsPDF] = await Promise.all([importSvg2PdfJs(), importJspdfYworks()]);
+    const [{svg2pdf}, {jsPDF}] = await Promise.all([importSvg2PdfJs(), importJsPdf()]);
     const pdf = new jsPDF({
         orientation: 'landscape',
         unit: 'pt',
         format: [width, height]
     });
     try {
-        svg2pdf(svg, pdf, {
-            xOffset: 0,
-            yOffset: 0,
-            scale: 1
+        await svg2pdf(svg, pdf, {
+            x: 0,
+            y: 0,
+            width,
+            height
         });
         pdf.save(fileName);
     } catch (e) {
@@ -100,11 +106,7 @@ const exportMap: {
         [ClientFormatType.jpg]: exportJpg,
         [ClientFormatType.pdf]: exportPdf,
         [ServerFormatType.XmlFeatureModelFormat]: exportServer(ServerFormatType.XmlFeatureModelFormat),
-        [ServerFormatType.DIMACSFormat]: exportServer(ServerFormatType.DIMACSFormat),
-        [ServerFormatType.SXFMFormat]: exportServer(ServerFormatType.SXFMFormat),
-        [ServerFormatType.GuidslFormat]: exportServer(ServerFormatType.GuidslFormat),
-        [ServerFormatType.ConquererFMWriter]: exportServer(ServerFormatType.ConquererFMWriter),
-        [ServerFormatType.CNFFormat]: exportServer(ServerFormatType.CNFFormat)
+        [ServerFormatType.DIMACSFormat]: exportServer(ServerFormatType.DIMACSFormat)
     },
     [FeatureDiagramLayoutType.horizontalTree]: {
         [ClientFormatType.svg]: exportSvg,
@@ -112,11 +114,7 @@ const exportMap: {
         [ClientFormatType.jpg]: exportJpg,
         [ClientFormatType.pdf]: exportPdf,
         [ServerFormatType.XmlFeatureModelFormat]: exportServer(ServerFormatType.XmlFeatureModelFormat),
-        [ServerFormatType.DIMACSFormat]: exportServer(ServerFormatType.DIMACSFormat),
-        [ServerFormatType.SXFMFormat]: exportServer(ServerFormatType.SXFMFormat),
-        [ServerFormatType.GuidslFormat]: exportServer(ServerFormatType.GuidslFormat),
-        [ServerFormatType.ConquererFMWriter]: exportServer(ServerFormatType.ConquererFMWriter),
-        [ServerFormatType.CNFFormat]: exportServer(ServerFormatType.CNFFormat)
+        [ServerFormatType.DIMACSFormat]: exportServer(ServerFormatType.DIMACSFormat)
     }
 };
 
@@ -128,11 +126,7 @@ const extensionMap: {
     [ClientFormatType.jpg]: 'jpg',
     [ClientFormatType.pdf]: 'pdf',
     [ServerFormatType.XmlFeatureModelFormat]: 'xml',
-    [ServerFormatType.DIMACSFormat]: 'dimacs',
-    [ServerFormatType.SXFMFormat]: 'xml',
-    [ServerFormatType.GuidslFormat]: 'm',
-    [ServerFormatType.ConquererFMWriter]: 'xml',
-    [ServerFormatType.CNFFormat]: 'txt'
+    [ServerFormatType.DIMACSFormat]: 'dimacs'
 };
 
 export function getExportFileName(format: FormatType) {

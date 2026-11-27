@@ -1,6 +1,9 @@
 ## variED
 
-**A more up-to-date fork with simpler collaboration facilities is available at [ekuiter/variED-NG](https://github.com/ekuiter/variED-NG).**
+This repository is the revived original variED implementation. It retains the
+optimistic Clojure collaboration kernel and also provides a simpler serialized
+locking mode. Feature-model I/O is backed by
+[FeatJAR](https://github.com/FeatureIDE/FeatJAR).
 
 ![variED running on desktop device](https://s3.eu-central-1.amazonaws.com/de.ovgu.spldev.varied/varied.png)
 
@@ -13,7 +16,7 @@
 
 **Why?** In software product line engineering, a team of developers and other stakeholders may be involved in the feature modeling process. To facilitate live, light-weight editing, a real-time editing platform similar to Google Docs or Overleaf may be useful. This enables various use cases, such as sharing and editing feature models or teaching feature model concepts.
 
-**How?** variED relies on a client-server architecture where the client is implemented in TypeScript and the server in Java. It requires Java 1.8 and can be deployed on Java servlet containers such as Apache Tomcat or Jetty. variED allows for optimistic real-time collaboration using a modification of the *multi-version multi-display* (MVMD) technique ([Chen 2001](http://www.ict.griffith.edu.au/david/Thesis.pdf), [Sun and Chen 2002](https://dl.acm.org/citation.cfm?doid=505151.505152)).
+**How?** variED relies on a client-server architecture where the client is implemented in TypeScript and the server in Java. It requires Java 21 or newer and includes an embedded Jetty server. variED can either serialize edits with a traditional server-side lock (the default) or use optimistic real-time collaboration based on a modification of the *multi-version multi-display* (MVMD) technique ([Chen 2001](http://www.ict.griffith.edu.au/david/Thesis.pdf), [Sun and Chen 2002](https://dl.acm.org/citation.cfm?doid=505151.505152)).
 
 **Who?** This project is a research effort of the [DBSE working group](http://www.dbse.ovgu.de/) and has been supported by [pure-systems](https://www.pure-systems.com/news/gosplc). It is released under the [LGPL v3 license](LICENSE.txt). [Contact me](mailto:kuiter@ovgu.de) (the main developer) if you have any questions. You can also leave some [feedback](https://goo.gl/forms/uUJmj68FYir9vEI13) if you like to.
 
@@ -37,20 +40,28 @@ service providers.
 
 #### Manual Build
 
-The only dependency required for building is [JDK
-1.8](http://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html).
-[Gradle](https://gradle.org/), [npm](https://nodejs.org/),
-[yarn](https://yarnpkg.com/) and [Leiningen](https://leiningen.org/) 
-are downloaded and set up automatically by the build process.
-The latest release is available as a pre-built WAR file and can be downloaded
-[here](https://github.com/ekuiter/variED/releases/latest).
+The only system dependency required for building is JDK 21 or newer. Clone the
+FeatJAR submodule along with the repository:
 
-- `./gradlew build` builds a WAR file that can be deployed on Java servlet
-  containers, the `variED.sh` or `variED.bat` script runs the WAR file in Apache Tomcat
-- `yarn start` inside the `client` directory runs the client on
-  `http://localhost:3000`
-- `./gradlew server:run` runs the server on `http://localhost:8080`
-- `CI=true ./gradlew check` runs all unit tests
+```sh
+git clone --recurse-submodules <repository-url>
+# For an existing clone:
+git submodule update --init --recursive
+```
+
+Gradle, Node 20, npm, and the project's Leiningen launcher are managed by the
+repository's build scripts.
+
+- `./gradlew build` performs a clean production build and runs all kernel,
+  client, and server tests. Runnable archives are written to `build/server.zip`
+  and `build/server.tar`.
+- `./gradlew :server:run` runs the complete application on
+  `http://localhost:8080`.
+- `npm start` inside `client` runs the development client on
+  `http://localhost:3000`; run the server separately for its WebSocket API.
+- The default kernel is `locking`. Set `VARIED_KERNEL=collaborative` (or the Java
+  system property `-Dvaried.kernel=collaborative`) to use the original optimistic
+  collaboration kernel. The values `locking` and `collaborative` are supported.
 - you can deploy to Heroku by running this with the
   [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli) installed:
   ```
@@ -60,25 +71,24 @@ The latest release is available as a pre-built WAR file and can be downloaded
   git push heroku master
   ```
   
-On Windows, unit tests for the client can not currently be run from the default
-command line or PowerShell. Instead, run `yarn test` inside the `client` directory
-from a [WSL](https://docs.microsoft.com/en-us/windows/wsl/install-win10) shell.
-
 Also, if you are on Windows and receive the message `leiningen-2.8.3-standalone.jar can not be found`, you may need to run `lein self-install` within the `kernel` directory and try again.
 
 ### Implementation
 
 ![variED architecture](https://s3.eu-central-1.amazonaws.com/de.ovgu.spldev.varied/architecture.svg)
 
-The server and client both use a collaboration kernel written in Clojure to
-perform editing operations and perform optimistic concurrency control. Client and server communicate by sending JSON-encoded messages over a WebSocket connection.
+The server and client use the same Clojure kernel facade. Its interchangeable
+implementations either perform optimistic concurrency control or immediately
+apply operations in server-lock order. Client and server communicate by sending
+JSON-encoded messages over a WebSocket connection.
 
 The client makes use of the [React](https://reactjs.org/),
 [Redux](https://redux.js.org/), [Office UI
 Fabric](https://developer.microsoft.com/en-us/fabric) and
 [D3.js](https://d3js.org/) libraries to provide a user interface for feature
 modeling.
-The server relies on the [FeatureIDE](https://featureide.github.io/) core library to allow im- and export of popular feature model formats and reasoning on feature models.
+The server relies on [FeatJAR](https://github.com/FeatureIDE/FeatJAR) for feature
+model representation and XML/DIMACS I/O.
 The client-server interface is described in [API.md](API.md).
 For the Clojure kernel,
 [documentation](https://s3.eu-central-1.amazonaws.com/de.ovgu.spldev.varied/kernel-documentation/index.html) 

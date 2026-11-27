@@ -1,15 +1,11 @@
 package de.ovgu.spldev.varied;
 
-import com.google.common.io.Resources;
 import de.ovgu.spldev.varied.util.FeatureModelUtils;
 import de.ovgu.spldev.varied.util.StringUtils;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Scanner;
@@ -100,17 +96,20 @@ public class ProjectManager {
                 }));
     }
 
-    public static Path getResourcePath(String fileName) {
-        try {
-            return Paths.get(Resources.getResource(fileName).toURI());
-        } catch (URISyntaxException e) {
-            throw new RuntimeException("invalid resource path given");
+    public static String getResourceSource(String fileName) {
+        var stream = ProjectManager.class.getClassLoader().getResourceAsStream(fileName);
+        if (stream == null)
+            throw new RuntimeException("resource not found: " + fileName);
+        try (stream; Scanner scanner = new Scanner(stream, "UTF-8").useDelimiter("\\A")) {
+            return scanner.hasNext() ? scanner.next() : "";
+        } catch (IOException e) {
+            throw new RuntimeException("could not read resource: " + fileName, e);
         }
     }
 
     void addExampleArtifact(Project project, String artifactName) {
             project.addArtifact(new Artifact.FeatureModel(project, artifactName,
-                    getResourcePath("examples/" + artifactName + ".xml")));
+                    getResourceSource("examples/" + artifactName + ".xml")));
     }
 
     public void removeProject(Project project) {

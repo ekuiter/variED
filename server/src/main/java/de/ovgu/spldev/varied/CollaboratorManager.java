@@ -2,7 +2,7 @@ package de.ovgu.spldev.varied;
 
 import de.ovgu.spldev.varied.messaging.Message;
 import de.ovgu.spldev.varied.util.CollaboratorUtils;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.util.Objects;
 import java.util.UUID;

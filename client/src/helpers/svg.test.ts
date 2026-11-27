@@ -1,6 +1,5 @@
 import * as svg from './svg';
 import {select as d3Select} from 'd3-selection';
-import 'd3-selection-multi';
 import {FeaturePropertyKey} from '../modeling/types';
 import logger from './logger';
 
@@ -32,11 +31,11 @@ describe('svg', () => {
         });
 
         it('appends a cross', () => {
-            expect(createSvg().call(svg.appendCross)).toMatchSnapshot();
+            expect(createSvg().call(svg.appendCross).node()).toMatchSnapshot();
         });
 
         it('updates a rectangle', () => {
-            expect(createSvg().call(svg.updateRect, {x: 10, y: 10, width: 100, height: 50})).toMatchSnapshot();
+            expect(createSvg().call(svg.updateRect, {x: 10, y: 10, width: 100, height: 50}).node()).toMatchSnapshot();
         });
 
         it('set a translation transformation', () => {
@@ -45,48 +44,48 @@ describe('svg', () => {
         });
 
         it('draws a line', () => {
-            expect(createSvg().call(svg.drawLine, null, {from: pointFn(0, 0), to: pointFn(10, 10)})).toMatchSnapshot();
+            expect(createSvg().call(svg.drawLine, undefined, {from: pointFn(0, 0), to: pointFn(10, 10)}).node()).toMatchSnapshot();
         });
         
         it('updates a line', () => {
             const selection = createSvg();
             selection.append('path');
             selection.call(svg.drawLine, 'path', {from: pointFn(0, 0), to: pointFn(10, 10)});
-            expect(selection).toMatchSnapshot();
+            expect(selection.node()).toMatchSnapshot();
         });
 
         it('draws a curve', () => {
-            expect(createSvg().call(svg.drawCurve, null, {from: pointFn(10, 10), to: pointFn(0, 0), inset: 5})).toMatchSnapshot();
+            expect(createSvg().call(svg.drawCurve, undefined, {from: pointFn(10, 10), to: pointFn(0, 0), inset: 5}).node()).toMatchSnapshot();
         });
 
         it('updates a curve', () => {
             const selection = createSvg();
             selection.append('path');
             selection.call(svg.drawCurve, 'path', {from: pointFn(10, 10), to: pointFn(0, 0), inset: 5});
-            expect(selection).toMatchSnapshot();
+            expect(selection.node()).toMatchSnapshot();
         });
 
         it('warns when drawing a curve with invalid inset or point order', () => {
             (logger.warn as any).mockReset();
             const selection = createSvg();
             expect(logger.warn).not.toBeCalled();
-            selection.call(svg.drawCurve, null, {from: pointFn(0, 0), to: pointFn(10, 10), inset: 5});
+            selection.call(svg.drawCurve, undefined, {from: pointFn(0, 0), to: pointFn(10, 10), inset: 5});
             expect(logger.warn).toBeCalled();
         });
 
         it('draws a circle', () => {
-            expect(createSvg().call(svg.drawCircle, null, {radius: 5})).toMatchSnapshot();
+            expect(createSvg().call(svg.drawCircle, undefined, {radius: 5}).node()).toMatchSnapshot();
         });
 
         it('draws a circle with a center', () => {
-            expect(createSvg().call(svg.drawCircle, null, {center: pointFn(10, 10), radius: 5})).toMatchSnapshot();
+            expect(createSvg().call(svg.drawCircle, undefined, {center: pointFn(10, 10), radius: 5}).node()).toMatchSnapshot();
         });
 
         it('updates a circle', () => {
             const selection = createSvg();
             selection.append('circle');
             selection.call(svg.drawCircle, 'circle', {center: pointFn(10, 10), radius: 5});
-            expect(selection).toMatchSnapshot();
+            expect(selection.node()).toMatchSnapshot();
         });
 
         it('extracts an angle from cartesian coordinates', () => {

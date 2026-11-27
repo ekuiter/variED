@@ -3,11 +3,10 @@ package de.ovgu.spldev.varied.messaging;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.typeadapters.RuntimeTypeAdapterFactory;
-import de.ovgu.featureide.fm.core.base.IFeatureModel;
 
-import javax.websocket.Decoder;
-import javax.websocket.Encoder;
-import javax.websocket.EndpointConfig;
+import jakarta.websocket.Decoder;
+import jakarta.websocket.Encoder;
+import jakarta.websocket.EndpointConfig;
 import java.lang.reflect.Type;
 
 /**

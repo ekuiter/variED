@@ -46,12 +46,12 @@
                    (transit/read reader str)))))
 
 (defn combined-effect-encode [combined-effect]
-  (p ::combined-effect-encode
-     #?(:cljs (clj->js combined-effect))))
+  #?(:clj combined-effect
+     :cljs (p ::combined-effect-encode (clj->js combined-effect))))
 
 (defn formula-decode [formula]
-  (p ::formula-decode
-     #?(:cljs (js->clj formula))))
+  #?(:clj formula
+     :cljs (p ::formula-decode (js->clj formula))))
 
 (defn set-logger-fn [logger-fn]
   (p ::set-logger-fn

@@ -52,12 +52,12 @@ describe('FeatureComponent', () => {
         expect(typeof (wrapper.instance() as any).interval).toBe('number');
         for (let i = 0; i < 10; i++) {
             expect(forceUpdate).toHaveBeenCalledTimes(i);
-            jest.runTimersToTime(throttleUpdate);
+            jest.advanceTimersByTime(throttleUpdate);
         }
         wrapper.unmount();
         for (let i = 0; i < 10; i++) {
             expect(forceUpdate).toHaveBeenCalledTimes(10);
-            jest.runTimersToTime(throttleUpdate);
+            jest.advanceTimersByTime(throttleUpdate);
         }
     });
 });

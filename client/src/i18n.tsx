@@ -4,7 +4,7 @@
  */
 
 import objectPath from 'object-path';
-import {Link} from 'office-ui-fabric-react/lib/Link';
+import {Link} from '@fluentui/react';
 import React from 'react';
 import constants from './constants';
 import {OverlayType} from './types';
@@ -67,10 +67,6 @@ const translationMap = {
             export: 'Export as',
             XmlFeatureModelFormat: 'XML (FeatureIDE)',
             DIMACSFormat: 'DIMACS',
-            SXFMFormat: 'XML (SXFM)',
-            GuidslFormat: 'Guidsl',
-            ConquererFMWriter: 'XML (SPL Conqueror)',
-            CNFFormat: 'CNF',
             svg: 'SVG…',
             png: 'PNG…',
             jpg: 'JPEG…',
@@ -295,9 +291,8 @@ const translationMap = {
             encoding: 'File encoding',
             formatNotice: (
                 <p>
-                    You can import any feature model that is compatible with <Link
-                        href="https://featureide.github.io/" target="_blank">FeatureIDE</Link>.
-                    Leave this blank to create an empty feature model.
+                    You can import a feature model in FeatureIDE XML format.
+                    Leave the file blank to create an empty feature model.
                 </p>
             ),
         },

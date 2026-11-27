@@ -39,7 +39,7 @@ export default class extends React.Component<Props> {
         (clonedFeatureDiagramSettings as any).debug = settings.developer.debug;
         // also, we completely rerender the feature diagram when switching feature models
         (clonedFeatureDiagramSettings as any).currentArtifactPath = this.props.currentArtifactPath;        
-        return stringify(clonedFeatureDiagramSettings);
+        return stringify(clonedFeatureDiagramSettings)!;
     }
 
     render(): JSX.Element {

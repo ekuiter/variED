@@ -3,9 +3,9 @@
  */
 
 import * as React from 'react';
-import {Facepile, OverflowButtonType, IFacepilePersona} from 'office-ui-fabric-react/lib/Facepile';
-import {PersonaSize, PersonaInitialsColor} from 'office-ui-fabric-react/lib/Persona';
-import {Tooltip} from 'office-ui-fabric-react/lib/Tooltip';
+import {Facepile, OverflowButtonType, IFacepilePersona} from '@fluentui/react';
+import {PersonaSize, PersonaInitialsColor} from '@fluentui/react';
+import {Tooltip} from '@fluentui/react';
 import {Settings} from '../store/settings';
 import withDimensions from '../helpers/withDimensions';
 import {Collaborator, OnShowOverlayFunction} from '../store/types';

@@ -1,15 +1,12 @@
 package de.ovgu.spldev.varied;
 
-import de.ovgu.featureide.fm.core.base.IFeatureModel;
-import de.ovgu.featureide.fm.core.base.IFeatureModelFactory;
-import de.ovgu.featureide.fm.core.base.impl.DefaultFeatureModelFactory;
-import de.ovgu.featureide.fm.core.base.impl.FeatureModel;
+import de.featjar.feature.model.IFeatureModel;
 import de.ovgu.spldev.varied.kernel.Kernel;
 import de.ovgu.spldev.varied.messaging.Api;
 import de.ovgu.spldev.varied.messaging.Message;
 import de.ovgu.spldev.varied.util.CollaboratorUtils;
 import de.ovgu.spldev.varied.util.FeatureModelUtils;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.util.*;
 import java.util.stream.Collectors;

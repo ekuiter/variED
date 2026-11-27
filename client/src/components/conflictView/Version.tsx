@@ -2,9 +2,9 @@ import React from 'react';
 import i18n from '../../i18n';
 import {KernelConflictDescriptor} from '../../modeling/types';
 import {Collaborator} from '../../store/types';
-import {PrimaryButton, DefaultButton} from 'office-ui-fabric-react/lib/Button';
+import {PrimaryButton, DefaultButton} from '@fluentui/react';
 import CollaboratorFacepile from '../CollaboratorFacepile';
-import {PersonaSize} from 'office-ui-fabric-react/lib/Persona';
+import {PersonaSize} from '@fluentui/react';
 import {Settings} from '../../store/settings';
 import Operation from './Operation';
 

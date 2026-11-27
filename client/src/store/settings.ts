@@ -5,7 +5,7 @@
  */
 
 import objectPath from 'object-path';
-import objectPathImmutable from 'object-path-immutable';
+import * as objectPathImmutable from 'object-path-immutable';
 import {getViewportWidth, getViewportHeight} from '../helpers/withDimensions';
 
 export interface Settings {

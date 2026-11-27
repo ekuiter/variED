@@ -22,27 +22,27 @@ exports[`Dialog DialogContextualMenu renders correctly 1`] = `
 `;
 
 exports[`Dialog DialogWrapper renders correctly 1`] = `
-<StyledWithResponsiveMode
+<Dialog
   dialogContentProps={
     Object {
       "title": "label",
     }
   }
   hidden={false}
-  onDismiss={[Function]}
+  onDismiss={[MockFunction]}
 >
   content
-  <StyledDialogFooterBase>
+  <DialogFooter>
     <CustomizedPrimaryButton
-      onClick={[Function]}
+      onClick={[MockFunction]}
       text="Apply"
     />
-  </StyledDialogFooterBase>
-</StyledWithResponsiveMode>
+  </DialogFooter>
+</Dialog>
 `;
 
 exports[`Dialog TextFieldDialog renders correctly 1`] = `
-<StyledWithResponsiveMode
+<Dialog
   dialogContentProps={
     Object {
       "title": "title",
@@ -56,7 +56,7 @@ exports[`Dialog TextFieldDialog renders correctly 1`] = `
       },
     }
   }
-  onDismiss={[Function]}
+  onDismiss={[MockFunction]}
 >
   <StyledTextFieldBase
     componentRef={
@@ -68,11 +68,11 @@ exports[`Dialog TextFieldDialog renders correctly 1`] = `
     onKeyPress={[Function]}
     value=""
   />
-  <StyledDialogFooterBase>
+  <DialogFooter>
     <CustomizedPrimaryButton
       onClick={[Function]}
       text="submitText"
     />
-  </StyledDialogFooterBase>
-</StyledWithResponsiveMode>
+  </DialogFooter>
+</Dialog>
 `;

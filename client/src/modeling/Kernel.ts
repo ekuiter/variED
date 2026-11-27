@@ -4,7 +4,7 @@ import logger from '../helpers/logger';
 import {KernelContext, State, KernelData} from '../store/types';
 import {GroupType, KernelFeatureModel, KernelConstraintFormula, KernelCombinedEffect} from './types';
 import {isFeatureDiagramCollaborativeSession, getCollaborativeSession} from '../store/selectors';
-import uuidv4 from 'uuid/v4';
+import {v4 as uuidv4} from 'uuid';
 
 declare var window: any;
 declare var kernel: {api: any};

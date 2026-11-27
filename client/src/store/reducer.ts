@@ -14,9 +14,9 @@ import actions, {Action, SERVER_SEND_MESSAGE, KERNEL_GENERATE_OPERATION} from '.
 import {getType, isActionOf} from 'typesafe-actions';
 import {State, initialState, CollaborativeSession, FeatureDiagramCollaborativeSession, initialFeatureDiagramCollaborativeSessionState, KernelContext} from './types';
 import objectPath from 'object-path';
-import objectPathImmutable from 'object-path-immutable';
+import * as objectPathImmutable from 'object-path-immutable';
 import logger, {setLogLevel, LogLevel, defaultLogLevel} from '../helpers/logger';
-import {AnyAction, Store} from 'redux';
+import type {AnyAction, Store as ReduxStore} from 'redux';
 import Kernel from '../modeling/Kernel';
 import {KernelFeatureModel, isKernelConflictDescriptor} from '../modeling/types';
 import {getCurrentArtifactPath, redirectToArtifactPath} from '../router';
@@ -453,7 +453,8 @@ function uiReducer(state: State, action: Action): State {
 }
 
 export default <(state?: State, action?: Action) => State>
-    reduceReducers(
+    (reduceReducers as any)(
+        initialState,
         (state: State, action: Action) => {
             logger.infoTagged({tag: 'redux'}, () => action);
             return state;
@@ -462,6 +463,5 @@ export default <(state?: State, action?: Action) => State>
         serverSendReducer,
         serverReceiveReducer,
         settingsReducer,
-        uiReducer,
-        initialState);
-export type Store = Store<State, Action>;
+        uiReducer);
+export type Store = ReduxStore<State, Action>;

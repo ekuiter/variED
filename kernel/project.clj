@@ -14,16 +14,16 @@
   :url "https://github.com/ekuiter/variED"
   :license {:name "LGPL v3"
             :url  "https://github.com/ekuiter/variED/blob/master/LICENSE.txt"}
-  :dependencies [[org.clojure/clojure "1.10.0"]
-                 [com.cognitect/transit-clj "0.8.313"]
-                 [com.taoensso/tufte "2.1.0-RC4"]]
+  :dependencies [[org.clojure/clojure "1.12.7"]
+                 [com.cognitect/transit-clj "1.2.372"]
+                 [com.taoensso/tufte "3.1.0"]]
   :plugins [[lein-codox "0.10.5" :scope "test"]]
   :aot :all
   :codox {:metadata    {:doc/format :markdown}
           :output-path "../build/kernel-documentation"
           :source-uri  "https://github.com/ekuiter/variED/blob/{git-commit}/kernel/{filepath}#L{line}"}
-  :profiles {:client {:dependencies [[org.clojure/clojurescript "1.10.516"]
-                                     [com.cognitect/transit-cljs "0.8.256"]]
+  :profiles {:client {:dependencies [[org.clojure/clojurescript "1.12.145"]
+                                     [com.cognitect/transit-cljs "0.8.280"]]
                       :plugins      [[lein-cljsbuild "1.1.7"]]
                       :cljsbuild    {:builds [{:source-paths ["src"]
                                                :compiler     {:optimizations :advanced

@@ -16,7 +16,7 @@ import {Rect, Point, D3Selection} from '../../../types';
 import {OnToggleFeatureOptionalFunction} from '../../../store/types';
 import {FeatureNode, NodeCoordinateForAxisFunction, NodePointFunction} from '../../../modeling/types';
 
-declare class AbstractTreeNode {
+interface AbstractTreeNode {
     rectInfo: Rect;
     x(_node: FeatureNode): number;
     y(_node: FeatureNode): number;
@@ -112,14 +112,15 @@ export default class {
 
         if (zIndex === 'inBack')
             linkEnter
-                .call(this.drawLink, null, {klass: 'line', from, to, style: styles.link.line(this.settings)});
+                .call(this.drawLink, undefined, {klass: 'line', from, to, style: styles.link.line(this.settings)});
 
         if (zIndex === 'inFront')
-            linkEnter.call(drawCircle, null, {
+            linkEnter.call(drawCircle, undefined, {
                 center: from,
                 radius: 0,
                 style: styles.link.optional(this.settings),
-                fn: (circle: D3Selection) => circle.on('dblclick', d => this.onToggleFeatureOptional({feature: d.feature()}))
+                fn: (circle: D3Selection) => circle.on('dblclick', (_event: MouseEvent, d: FeatureNode) =>
+                    this.onToggleFeatureOptional({feature: d.feature()}))
             });
 
         return linkEnter;

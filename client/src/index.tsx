@@ -16,14 +16,14 @@ import storage from 'redux-persist/lib/storage';
 import {PersistGate} from 'redux-persist/integration/react';
 import {Provider} from 'react-redux';
 import reducer, {Store} from './store/reducer';
-import {initializeIcons} from 'office-ui-fabric-react/lib/Icons';
+import {initializeIcons} from '@fluentui/react';
 import actions, {Action} from './store/actions';
 import {LogLevel, setLogLevel} from './helpers/logger';
 import Kernel from './modeling/Kernel';
 import {initialState, State} from './store/types';
 import {numberofUnflushedOutgoingMessages} from './server/messageQueue';
 import i18n from './i18n';
-import uuidv4 from 'uuid/v4';
+import {v4 as uuidv4} from 'uuid';
 import {defaultSettings} from './store/settings';
 import {getCurrentArtifactPath} from './router';
 

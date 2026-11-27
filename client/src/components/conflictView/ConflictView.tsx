@@ -3,12 +3,12 @@ import {KernelConflictDescriptor} from '../../modeling/types';
 import '../../stylesheets/conflict.css';
 import i18n from '../../i18n';
 import {Collaborator, OnVoteFunction, Votes} from '../../store/types';
-import {Spinner, SpinnerSize} from 'office-ui-fabric-react/lib/Spinner';
-import {PrimaryButton, DefaultButton} from 'office-ui-fabric-react/lib/Button';
+import {Spinner, SpinnerSize} from '@fluentui/react';
+import {PrimaryButton, DefaultButton} from '@fluentui/react';
 import CollaboratorFacepile from '../CollaboratorFacepile';
 import {present} from '../../helpers/present';
 import {Settings} from '../../store/settings';
-import {PersonaSize} from 'office-ui-fabric-react/lib/Persona';
+import {PersonaSize} from '@fluentui/react';
 import Version from './Version';
 import constants from '../../constants';
 

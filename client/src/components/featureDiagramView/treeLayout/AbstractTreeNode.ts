@@ -2,18 +2,16 @@
  * Nodes for the abstract tree layout.
  */
 
-import 'd3-selection-multi';
-import {event as d3Event} from 'd3-selection';
 import {Settings} from '../../../store/settings';
 import measureTextWidth from '../../../helpers/measureTextWidth';
-import {addStyle, appendCross, drawCircle, translateTransform, StyleDescriptor, Style} from '../../../helpers/svg';
+import {addStyle, appendCross, attrs, drawCircle, translateTransform, StyleDescriptor, Style} from '../../../helpers/svg';
 import styles from './styles';
 import {isCommand} from '../../../helpers/withKeys';
 import {OverlayType, Rect, D3Selection, Point} from '../../../types';
 import {OnShowOverlayFunction, OnExpandFeaturesFunction, OnToggleFeatureGroupTypeFunction} from '../../../store/types';
 import {FeatureNode} from '../../../modeling/types';
 
-declare class AbstractTreeLink {
+interface AbstractTreeLink {
     collapseAnchor(_node: FeatureNode): Partial<Point>;
     drawGroup(arcSegment: D3Selection, arcSlice: D3Selection, arcClick: D3Selection): void;
 }
@@ -31,7 +29,7 @@ function makeRect(settings: Settings, textBbox: Rect): Rect {
 }
 
 function addFontStyle(selection: D3Selection, settings: Settings, scale = 1): void {
-    selection.attrs({
+    selection.call(attrs, {
         'font-family': settings.featureDiagram.font.family,
         'font-size': settings.featureDiagram.font.size * scale
     });
@@ -94,12 +92,13 @@ export default class {
                 .attr('opacity', 0),
             rectAndText = nodeEnter.append('g')
                 .attr('class', 'rectAndText')
-                .on('click', (d: FeatureNode) => this.setActiveNode(isCommand(d3Event) ? 'select' : OverlayType.featureCallout, d))
-                .on('contextmenu', (d: FeatureNode) => {
-                    d3Event.preventDefault();
-                    this.setActiveNode(isCommand(d3Event) ? 'select' : OverlayType.featureContextualMenu, d);
+                .on('click', (event: MouseEvent, d: FeatureNode) =>
+                    this.setActiveNode(isCommand(event) ? 'select' : OverlayType.featureCallout, d))
+                .on('contextmenu', (event: MouseEvent, d: FeatureNode) => {
+                    event.preventDefault();
+                    this.setActiveNode(isCommand(event) ? 'select' : OverlayType.featureContextualMenu, d);
                 })
-                .on('dblclick', (d: FeatureNode) => {
+                .on('dblclick', (_event: MouseEvent, d: FeatureNode) => {
                     if (!this.isSelectMultipleFeatures)
                         this.onShowOverlay({overlay: OverlayType.featurePanel, overlayProps: {featureID: d.feature().ID}});
                 });
@@ -108,7 +107,7 @@ export default class {
 
         let i = 0;
         rectAndText.insert('rect', 'text')
-            .attrs(() => makeRect(this.settings, bboxes[i++]))
+            .call(attrs, () => makeRect(this.settings, bboxes[i++]))
             .call(addStyle, styles.node.abstract(this.settings));
 
         const arcSegment = nodeEnter.insert('path', 'g.rectAndText')
@@ -120,10 +119,12 @@ export default class {
             arcClick = nodeEnter.append('path')
                 .attr('class', 'arcClick')
                 .call(addStyle, styles.node.arcClick(this.settings))
-                .on('dblclick', (d: FeatureNode) => this.onToggleFeatureGroupType({feature: d.feature()}));
+                .on('dblclick', (_event: MouseEvent, d: FeatureNode) =>
+                    this.onToggleFeatureGroupType({feature: d.feature()}));
         this.treeLink.drawGroup(arcSegment, arcSlice, arcClick);
 
-        const expandFeature = (d: FeatureNode) => d.feature().isCollapsed && this.onExpandFeatures({featureIDs: [d.feature().ID]});
+        const expandFeature = (_event: MouseEvent, d: FeatureNode) =>
+            d.feature().isCollapsed && this.onExpandFeatures({featureIDs: [d.feature().ID]});
         i = 0;
         bboxes = [];
         nodeEnter.insert('text', 'path.arcClick')
@@ -131,7 +132,7 @@ export default class {
             .attr('fill', this.settings.featureDiagram.treeLayout.node.visibleFill)
             .attr('class', 'collapse')
             .attr('text-anchor', 'middle')
-            .attrs((d: FeatureNode) => this.treeLink.collapseAnchor(d) as Style)
+            .call(attrs, (d: FeatureNode) => this.treeLink.collapseAnchor(d) as Style)
             .call(addStyle, styles.node.collapseText(this.settings))
             .text((d: FeatureNode) => d.feature().getNumberOfFeaturesBelow())
             .attr('opacity', 0)

@@ -1,7 +1,7 @@
 package de.ovgu.spldev.varied;
 
 import de.ovgu.spldev.varied.util.StringUtils;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;

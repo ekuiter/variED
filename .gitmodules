@@ -1,0 +1,4 @@
+[submodule "featjar"]
+	path = featjar
+	url = https://github.com/FeatureIDE/FeatJAR.git
+	branch = develop

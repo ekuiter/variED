@@ -4,8 +4,8 @@
  */
 
 import {configure} from 'enzyme';
-import Adapter from 'enzyme-adapter-react-16';
-import {setIconOptions} from 'office-ui-fabric-react/lib/Styling';
+import Adapter from '@wojtekmaj/enzyme-adapter-react-17';
+import {setIconOptions} from '@fluentui/react';
 
 configure({adapter: new Adapter()});
 setIconOptions({disableWarnings: true});

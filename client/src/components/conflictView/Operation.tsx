@@ -1,10 +1,10 @@
 import React from 'react';
-import {ActivityItem} from 'office-ui-fabric-react/lib/ActivityItem';
-import {Icon} from 'office-ui-fabric-react/lib/Icon';
+import {ActivityItem} from '@fluentui/react';
+import {Icon} from '@fluentui/react';
 import i18n from '../../i18n';
-import {Link} from 'office-ui-fabric-react/lib/Link';
+import {Link} from '@fluentui/react';
 import {KernelConflictDescriptor} from '../../modeling/types';
-import {distanceInWordsToNow} from 'date-fns';
+import {formatDistanceToNow} from 'date-fns';
 import {Collaborator} from '../../store/types';
 
 interface Props {
@@ -75,7 +75,7 @@ export default class extends React.Component<Props, State> {
                         <span key={otherOperationID}>&nbsp;<span dangerouslySetInnerHTML={{__html: reason}}/></span>)}
                 </span>
                 : null}
-            timeStamp={distanceInWordsToNow(new Date(metadata.timestamp), {includeSeconds: true, addSuffix: true})}/>
+            timeStamp={formatDistanceToNow(new Date(metadata.timestamp), {includeSeconds: true, addSuffix: true})}/>
         );
     }
 };

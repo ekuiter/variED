@@ -1,14 +1,11 @@
 package de.ovgu.spldev.varied;
 
-import com.google.common.io.Resources;
 import com.google.gson.annotations.Expose;
 import de.ovgu.spldev.varied.messaging.Api;
 import de.ovgu.spldev.varied.messaging.Message;
 import de.ovgu.spldev.varied.util.CollaboratorUtils;
 import me.atrox.haikunator.Haikunator;
-import me.atrox.haikunator.HaikunatorBuilder;
-import org.apache.commons.lang3.text.WordUtils;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.net.URISyntaxException;
 import java.util.*;
@@ -23,11 +20,14 @@ public class Collaborator {
     private WebSocket webSocket;
     private Queue<Message.IEncodable> outgoingQueue = new LinkedList<>();
 
-    private static Haikunator haikunator = new HaikunatorBuilder().setDelimiter(" ").setTokenLength(0).build();
+    private static final Haikunator haikunator = new Haikunator().setDelimiter(" ").setTokenLength(0);
     private Set<CollaborativeSession> collaborativeSessions = new HashSet<>();
 
     private static String generateName() {
-        return WordUtils.capitalize(haikunator.haikunate());
+        return Arrays.stream(haikunator.haikunate().trim().split("\\s+"))
+                .filter(word -> !word.isEmpty())
+                .map(word -> word.substring(0, 1).toUpperCase() + word.substring(1))
+                .collect(java.util.stream.Collectors.joining(" "));
     }
 
     Collaborator(WebSocket webSocket) {
@@ -125,7 +125,7 @@ public class Collaborator {
             Artifact artifact;
             if (source == null)
                 artifact = new Artifact.FeatureModel(project, artifactPath.getArtifactName(),
-                        ProjectManager.getResourcePath("examples/" + ProjectManager.EMPTY + ".xml"));
+                        ProjectManager.getResourceSource("examples/" + ProjectManager.EMPTY + ".xml"));
             else
                 artifact = new Artifact.FeatureModel(project, artifactPath.getArtifactName(), source);
             project.addArtifact(artifact);

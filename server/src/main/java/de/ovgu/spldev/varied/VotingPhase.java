@@ -1,6 +1,6 @@
 package de.ovgu.spldev.varied;
 
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 import java.util.*;
 import java.util.stream.Collectors;

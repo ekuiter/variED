@@ -1,64 +1,55 @@
 plugins {
-    id 'war'
+    id 'application'
     id 'idea'
-    id 'org.gretty' version '2.2.0'
-}
-
-configurations {
-    copyOnly
 }
 
 repositories {
-    jcenter()
+    mavenCentral()
+    maven { url = uri('https://repo.clojars.org') }
 }
 
 dependencies {
-    providedCompile 'javax.servlet:javax.servlet-api:4.0.1'
-    copyOnly 'com.github.jsimone:webapp-runner:9.0.8.1'
-    copyOnly 'org.apache.tomcat.embed:tomcat-embed-websocket:9.0.8'
-    compile 'com.google.code.gson:gson:2.8.5'
-    compile 'me.atrox.haikunator:Haikunator:1.3'
-    compile 'org.tinylog:tinylog:1.3.5'
-    compile 'com.github.tobiasrm:tinylog-coloredconsole:1.3.1'
-    compile fileTree(dir: 'lib', include: '*.jar')
+    implementation 'org.eclipse.jetty:jetty-server:12.1.15'
+    implementation 'org.eclipse.jetty.ee11:jetty-ee11-servlet:12.1.15'
+    implementation 'org.eclipse.jetty.ee11.websocket:jetty-ee11-websocket-jakarta-server:12.1.15'
+    runtimeOnly 'org.slf4j:slf4j-simple:2.0.17'
+    implementation 'com.google.code.gson:gson:2.13.2'
+    implementation 'me.atrox.haikunator:Haikunator:2.0.1'
+    implementation 'org.tinylog:tinylog-api:2.8.1'
+    runtimeOnly 'org.tinylog:tinylog-impl:2.8.1'
+    implementation 'org.clojure:clojure:1.12.7'
+    implementation 'com.cognitect:transit-clj:1.2.372'
+    implementation 'com.taoensso:tufte:3.1.0'
+    implementation 'de.featjar:feature-model'
+    testImplementation 'org.junit.jupiter:junit-jupiter:6.0.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.0.3'
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir '../kernel/src'
+            srcDir 'src/main/webapp'
+        }
+    }
+}
+
+application {
+    mainClass = 'de.ovgu.spldev.varied.Main'
+}
+
+test {
+    useJUnitPlatform()
 }
 
 idea {
     module {
-        outputDir file('build/classes/main')
-    }
-}
-
-task copyWebappRunner {
-    doLast {
-        copy {
-            from(configurations.copyOnly) {
-                include 'tomcat-embed-websocket*'
-                include 'webapp-runner*'
-            }
-            into "$buildDir/libs"
-        }
-        copy {
-            from 'src/main/build'
-            into "$buildDir/libs"
-        }
+        outputDir = file('build/classes/main')
     }
 }
 
 build.mustRunAfter ':client:build'
 build.mustRunAfter ':kernel:build'
-build.dependsOn ':kernel:buildServer', 'war', 'copyWebappRunner'
-
-task run {
-    dependsOn 'build'
-    doLast {
-        exec {
-            if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
-                commandLine "$buildDir/libs/variED.bat"
-            } else {
-                commandLine "$buildDir/libs/variED.sh"
-            }
-            workingDir = file("$buildDir/libs")
-        }
-    }
+run {
+    args '8080', '--no-browse'
 }

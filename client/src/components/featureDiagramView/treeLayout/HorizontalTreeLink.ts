@@ -53,7 +53,7 @@ export default class extends AbstractTreeLink {
     drawLink = (selection: D3Selection, selector: string | undefined, {klass, from, to, style}: {klass?: string, from: NodePointFunction, to: NodePointFunction, style?: Style}): void => {
         const settings = this.settings,
             g = (!selector ? selection.append('g') : selection.select(selector))
-                .call(attrIfPresent, 'class', klass),
+                .call(element => attrIfPresent(element, 'class', klass)),
             _to = (d: FeatureNode) => {
                 const {x, y} = to(d);
                 return {

@@ -1,14 +1,14 @@
 import React, {ChangeEvent} from 'react';
 import i18n from '../../i18n';
 import deferred from '../../helpers/deferred';
-import {ITextField, TextField} from 'office-ui-fabric-react/lib/TextField';
+import {ITextField, TextField} from '@fluentui/react';
 import logger from '../../helpers/logger';
-import {PrimaryButton} from 'office-ui-fabric-react/lib/Button';
+import {PrimaryButton} from '@fluentui/react';
 import {OnAddArtifactFunction} from '../../store/types';
-import {ComboBox, IComboBoxOption} from 'office-ui-fabric-react/lib/ComboBox';
+import {ComboBox, IComboBoxOption} from '@fluentui/react';
 import {ArtifactPath} from '../../types';
 import {arrayUnique} from '../../helpers/array';
-import {Panel, PanelType} from 'office-ui-fabric-react/lib/Panel';
+import {Panel, PanelType} from '@fluentui/react';
 import {redirectToArtifactPath} from '../../router';
 
 interface AddArtifactPanelProps {

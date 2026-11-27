@@ -7,10 +7,12 @@
 
 import React from 'react';
 
-export const isCommand = (event: KeyboardEvent): boolean =>
+type ModifierKeyEvent = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+
+export const isCommand = (event: ModifierKeyEvent): boolean =>
         (event.ctrlKey || event.metaKey || event.altKey) && !event.shiftKey;
 
-export const isShiftCommand = (event: KeyboardEvent): boolean =>
+export const isShiftCommand = (event: ModifierKeyEvent): boolean =>
         (event.ctrlKey || event.metaKey || event.altKey) && event.shiftKey;
 
 type ExtendedKeyboardEvent = KeyboardEvent & {

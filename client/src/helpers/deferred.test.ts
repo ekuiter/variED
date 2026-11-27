@@ -7,7 +7,7 @@ describe('deferred', () => {
         const fn = jest.fn();
         deferred(fn)(42);
         expect(fn).not.toBeCalled();
-        jest.runTimersToTime(0);
+        jest.runOnlyPendingTimers();
         expect(fn).toBeCalledWith(42);
     });
 });

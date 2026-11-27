@@ -8,12 +8,12 @@ describe('debounce', () => {
             debounced = debounce(fn, 100);
         expect(fn).not.toBeCalled();
         debounced(42);
-        jest.runTimersToTime(50);
+        jest.advanceTimersByTime(50);
         expect(fn).not.toBeCalled();
         debounced(42);
-        jest.runTimersToTime(50);
+        jest.advanceTimersByTime(50);
         expect(fn).not.toBeCalled();
-        jest.runTimersToTime(50);
+        jest.advanceTimersByTime(50);
         expect(fn).toBeCalledWith(42);
     });
 });

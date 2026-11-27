@@ -62,11 +62,7 @@ export enum ClientFormatType {
 
 export enum ServerFormatType {
     XmlFeatureModelFormat = 'XmlFeatureModelFormat',
-    DIMACSFormat = 'DIMACSFormat',
-    SXFMFormat = 'SXFMFormat',
-    GuidslFormat = 'GuidslFormat',
-    ConquererFMWriter = 'ConquererFMWriter',
-    CNFFormat = 'CNFFormat'
+    DIMACSFormat = 'DIMACSFormat'
 };
 
 export type FormatType = ClientFormatType | ServerFormatType;
@@ -108,8 +104,8 @@ export interface Message {
     [x: string]: any
 };
 
-export function isMessageType(type: string) {
-    return Object.values(MessageType).includes(type);
+export function isMessageType(type: string): type is MessageType {
+    return Object.values(MessageType).includes(type as MessageType);
 };
 
 export type Point = {x: number, y: number};

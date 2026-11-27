@@ -1,12 +1,4 @@
-task _buildServer(type: Exec) {
-    if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
-        commandLine 'cmd', '/c', 'lein.bat', 'uberjar'
-    } else {
-        commandLine 'bash', 'lein', 'uberjar'
-    }
-}
-
-task buildClient(type: Exec) {
+tasks.register('buildClient', Exec) {
     if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
         commandLine 'cmd', '/c', 'lein.bat', 'with-profile', 'client', 'cljsbuild', 'once'
     } else {
@@ -14,7 +6,7 @@ task buildClient(type: Exec) {
     }
 }
 
-task check(type: Exec) {
+tasks.register('check', Exec) {
     if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
         commandLine 'cmd', '/c', 'lein.bat', 'test'
     } else {
@@ -22,7 +14,7 @@ task check(type: Exec) {
     }
 }
 
-task doc(type: Exec) {
+tasks.register('doc', Exec) {
     if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
         commandLine 'cmd', '/c', 'lein.bat', 'codox'
     } else {
@@ -30,29 +22,17 @@ task doc(type: Exec) {
     }
 }
 
-task buildServer {
-    dependsOn '_buildServer'
-    doLast {
-        copy {
-            from 'target/kernel-SNAPSHOT-standalone.jar'
-            into '../server/lib'
-        }
-    }
+tasks.register('build') {
+    dependsOn 'check'
 }
 
-// As of now, this has to be run MANUALLY if the kernel changed.
-task build {
-    dependsOn 'buildServer', 'buildClient'
-}
-
-task clean(type: Exec) {
+tasks.register('clean', Exec) {
     if (org.gradle.internal.os.OperatingSystem.current().isWindows()) {
         commandLine 'cmd', '/c', 'lein.bat', 'clean'
     } else {
         commandLine 'bash', 'lein', 'clean'
     }
     doLast {
-        delete '../server/lib/kernel-SNAPSHOT-standalone.jar'
         delete '../client/src/modeling/_kernel.js'
         delete '../build/kernel-documentation'
     }

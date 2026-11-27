@@ -3,17 +3,16 @@ import {shallow} from 'enzyme';
 import SettingsPanel, {Setting} from './SettingsPanel';
 import {defaultSettings, getNewSettings, getSetting} from '../../store/settings';
 import {FeatureDiagramLayoutType} from '../../types';
-import {Panel} from 'office-ui-fabric-react/lib/Panel';
-import {ColorPicker} from 'office-ui-fabric-react/lib/ColorPicker';
-import {Slider} from 'office-ui-fabric-react/lib/Slider';
+import {Panel} from '@fluentui/react';
+import {Slider} from '@fluentui/react';
 import i18n from '../../i18n';
 
 describe('Setting', () => {
     // can not use toHaveReturnedWith() until Jest 23
     // TODO: wait for create-react-app update
     let newSetting: any;
-    const onSetSetting = jest.fn(({path, value}: {path: string, value: any}) =>
-        newSetting = getSetting(getNewSettings(defaultSettings, path, value), path));
+    const onSetSetting = ({path, value}: {path: string, value: any}) =>
+        newSetting = getSetting(getNewSettings(defaultSettings, path, value), path);
     afterEach(() => newSetting = undefined);
 
     describe('Toggle', () => {
@@ -23,7 +22,7 @@ describe('Setting', () => {
                     onSetSetting={onSetSetting}
                     path="featureDiagram.treeLayout.useTransitions"/>),
                 oldValue = wrapper.prop('checked');
-            wrapper.simulate('click');
+            wrapper.prop<() => void>('onClick')();
             expect(newSetting).toBe(!oldValue);
         });
     });
@@ -34,7 +33,7 @@ describe('Setting', () => {
                 settings={defaultSettings}
                 onSetSetting={onSetSetting}
                 path="featureDiagram.font.family"/>);
-            wrapper.simulate('change', 'Times New Roman');
+            wrapper.prop<(font: string) => void>('onChange')('Times New Roman');
             expect(newSetting).toBe('Times New Roman');
         });
     });
@@ -46,7 +45,7 @@ describe('Setting', () => {
                 onSetSetting={onSetSetting}
                 path="featureDiagram.font.size"
                 suffix=" px" min={10} max={50}/>);
-            wrapper.simulate('change', 42);
+            wrapper.prop<(value: number) => void>('onChange')(42);
             expect(newSetting).toBe(42);
         });
     });
@@ -57,9 +56,9 @@ describe('Setting', () => {
                 settings={defaultSettings}
                 onSetSetting={onSetSetting}
                 paths={['featureDiagram.treeLayout.node.visibleFill']}/>);
-            wrapper.simulate('render', {key: 'featureDiagram.treeLayout.node.visibleFill'});
-            wrapper.find(ColorPicker).simulate('colorChanged', '#c0ffee');
-            wrapper.simulate('apply', {key: 'featureDiagram.treeLayout.node.visibleFill'});
+            (wrapper.instance() as any).onRender({key: 'featureDiagram.treeLayout.node.visibleFill'});
+            (wrapper.instance() as any).onColorChanged('#c0ffee');
+            (wrapper.instance() as any).onApply({key: 'featureDiagram.treeLayout.node.visibleFill'});
             expect(newSetting).toBe('#c0ffee');
         });
     });

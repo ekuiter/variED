@@ -4,7 +4,7 @@ import FeatureCallout from './FeatureCallout';
 import FeatureModel from '../../modeling/FeatureModel';
 import {validFeatureModel} from '../../fixtures';
 import {defaultSettings} from '../../store/settings';
-import {Callout, DirectionalHint} from 'office-ui-fabric-react/lib/Callout';
+import {Callout, DirectionalHint} from '@fluentui/react';
 import {FeatureDiagramLayoutType} from '../../types';
 
 describe('FeatureCallout', () => {
@@ -36,7 +36,7 @@ describe('FeatureCallout', () => {
         );
     };
 
-    beforeAll(() => {
+    beforeEach(() => {
         FeatureModel.getSvg = jest.fn(() => ({
             getBoundingClientRect: () => ({x: 0, y: 0, width: 1000, height: 1000})
         })) as () => any;

@@ -3,7 +3,7 @@ package de.ovgu.spldev.varied.kernel;
 import clojure.lang.IFn;
 import clojure.lang.ISeq;
 import de.ovgu.spldev.varied.Artifact;
-import org.pmw.tinylog.Logger;
+import org.tinylog.Logger;
 
 /**
  * By convention, the kernel only calls this with one argument (the string to log).

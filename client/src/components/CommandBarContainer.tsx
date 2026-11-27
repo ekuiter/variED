@@ -4,7 +4,7 @@
 
 import commands, {makeDivider} from './commands';
 import CollaboratorFacepile from './CollaboratorFacepile';
-import {CommandBar} from 'office-ui-fabric-react/lib/CommandBar';
+import {CommandBar} from '@fluentui/react';
 import React from 'react';
 import {connect} from 'react-redux';
 import {getCurrentCollaborativeSession, isFeatureDiagramCollaborativeSession, getCurrentFeatureModel} from '../store/selectors';

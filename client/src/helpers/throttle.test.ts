@@ -9,7 +9,7 @@ describe('throttle', () => {
         expect(fn).not.toBeCalled();
         for (let i = 0; i < 10; i++) {
             throttled(i);
-            jest.runTimersToTime(50);
+            jest.advanceTimersByTime(50);
         }
         expect(fn).toHaveBeenCalledTimes(5);
         for (let i = 0; i < 10; i += 2)

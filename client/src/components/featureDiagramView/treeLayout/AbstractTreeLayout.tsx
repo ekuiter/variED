@@ -5,7 +5,7 @@
 
 import React, {CSSProperties} from 'react';
 import {tree as d3Tree} from 'd3-hierarchy';
-import {event as d3Event, select as d3Select} from 'd3-selection';
+import {select as d3Select} from 'd3-selection';
 import {zoom as d3Zoom} from 'd3-zoom';
 import 'd3-transition';
 import {Settings} from '../../../store/settings';
@@ -197,12 +197,12 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
 
     getSvgRoot({width, height, fitOnResize, settings, debug}: {width?: number, height?: number, fitOnResize: boolean, settings: Settings, debug: boolean},
         estimatedBbox: Bbox, isCreating: boolean, isResize: boolean, isSelectionChange: boolean): D3Selection {
-        const svgRoot = d3Select(this.svgRef.current)
+        const svgRoot = d3Select(this.svgRef.current!)
                 .call(svgRoot => width && height && svgRoot.attr('style', `width: ${width}; height: ${height};`))
-                .on('click', () => {
-                    if (this.props.isSelectMultipleFeatures && d3Event.target.tagName === 'svg')
+                .on('click', (event: MouseEvent) => {
+                    if (this.props.isSelectMultipleFeatures && (event.target as Element).tagName === 'svg')
                         this.props.onDeselectAllFeatures();
-                    if (!this.props.isSelectMultipleFeatures && d3Event.target.tagName === 'svg' &&
+                    if (!this.props.isSelectMultipleFeatures && (event.target as Element).tagName === 'svg' &&
                         isFloatingFeatureOverlay(this.props.overlay))
                         this.props.onHideOverlay({overlay: this.props.overlay});
                 }),
@@ -234,14 +234,14 @@ export default class extends React.Component<AbstractTreeLayoutProps> {
         svgRoot.call(zoom
             .translateExtent(estimatedBbox)
             .scaleExtent(settings.featureDiagram.treeLayout.scaleExtent)
-            .on('zoom', () => g.attr('transform', d3Event.transform)))
+            .on('zoom', event => g.attr('transform', event.transform)))
             .call(svgRoot => {
                 const dblclicked = svgRoot.on('dblclick.zoom');
-                svgRoot.on('contextmenu', function() {
-                    d3Event.preventDefault();
-                }).on('dblclick.zoom', function() {
-                    if (d3Event.target.tagName === 'svg')
-                        dblclicked!.call(this);
+                svgRoot.on('contextmenu', function(event: MouseEvent) {
+                    event.preventDefault();
+                }).on('dblclick.zoom', function(event: MouseEvent) {
+                    if ((event.target as Element).tagName === 'svg')
+                        dblclicked!.call(this, event);
                 });
             });
 

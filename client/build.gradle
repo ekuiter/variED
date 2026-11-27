@@ -1,17 +1,19 @@
 plugins {
-    id 'com.moowork.node' version '1.2.0'
+    id 'com.github.node-gradle.node' version '7.1.0'
 }
 
 node {
     download = true
-    version = '8.11.4'
+    version = '20.20.2'
+    npmVersion = '10.8.2'
 }
 
-yarn.mustRunAfter 'clean'
-yarn_build.mustRunAfter ':client:yarn'
+tasks.named('npm_run_build') {
+    dependsOn 'npmInstall', ':kernel:buildClient'
+}
 
-task build {
-    dependsOn 'clean', ':kernel:buildClient', 'yarn', 'yarn_build'
+tasks.register('build') {
+    dependsOn 'npm_run_build'
     doLast {
         copy {
             from 'build'
@@ -20,10 +22,16 @@ task build {
     }
 }
 
-task run(dependsOn: 'yarn_start')
-task check(dependsOn: 'yarn_test')
+tasks.register('run') {
+    dependsOn 'npm_run_start'
+}
 
-task clean {
+tasks.register('check', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn 'npmInstall', ':kernel:buildClient'
+    args = ['test', '--', '--watchAll=false']
+}
+
+tasks.register('clean') {
     doLast {
         delete 'build'
         delete fileTree(dir: '../server/src/main/webapp', exclude: 'WEB-INF')

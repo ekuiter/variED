@@ -1,4 +1,4 @@
-task stage {
+tasks.register('stage') {
     dependsOn ':clean'
     dependsOn ':kernel:clean'
     dependsOn ':client:clean'
@@ -6,10 +6,19 @@ task stage {
     dependsOn ':kernel:build'
     dependsOn ':client:build'
     dependsOn ':server:build'
+    dependsOn ':server:installDist'
     doLast() {
         copy {
             from 'server/build/libs'
             into 'build'
+        }
+        copy {
+            from 'server/build/distributions'
+            into 'build'
+        }
+        copy {
+            from 'server/build/install/server'
+            into 'build/server'
         }
     }
 }
@@ -20,13 +29,16 @@ tasks.getByPath(':server:clean').mustRunAfter ':client:clean'
 tasks.getByPath(':kernel:build').mustRunAfter ':server:clean'
 tasks.getByPath(':client:build').mustRunAfter ':kernel:build'
 tasks.getByPath(':server:build').mustRunAfter ':client:build'
+tasks.getByPath(':server:installDist').mustRunAfter ':client:build'
 
-task build {
+tasks.register('build') {
     dependsOn 'stage'
-    dependsOn ':kernel:doc'
+    dependsOn ':kernel:check'
+    dependsOn ':client:check'
+    dependsOn ':server:check'
 }
 
-task clean {
+tasks.register('clean') {
     doLast {
         delete 'build'
     }
